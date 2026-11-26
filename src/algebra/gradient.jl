@@ -103,7 +103,7 @@ function gradient(
     cPoint::CellPoint{ReferenceDomain},
     gs::AbstractGradientStyle,
 )
-    f(_ξ) = op(CellPoint(_ξ, get_cellinfo(cPoint), ReferenceDomain()))
+    f(_ξ) = materialize(op, CellPoint(_ξ, get_cellinfo(cPoint), ReferenceDomain()))
     ξ = get_coords(cPoint)
     valS = _size_codomain(f, ξ)
     cInfo = get_cellinfo(cPoint)
