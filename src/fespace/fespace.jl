@@ -119,7 +119,7 @@ struct SingleFESpace{S, FS <: AbstractFunctionSpace, DHL, D} <: AbstractSingleFE
     fSpace::FS # function space
     dhl::DHL # degrees of freedom of this FESpace
     isContinuous::Bool # finite-element or discontinuous-galerkin
-    dirichletBndTags::D # mesh boundary names (as Symbol) where Dirichlet condition applies
+    dirichletBndTags::D # mesh boundary names (as BoundaryName) where Dirichlet condition applies
 end
 
 Base.parent(feSpace::SingleFESpace) = feSpace
@@ -188,7 +188,7 @@ on cell nodes or cell faces are duplicated, not shared (discontinuous dof number
 to build the dof numbering. This `eps_geom` is a relative tolerance used to identify two dofs sharing the same position.
 - `kwargs` : for things such as parallel cache (internal/dev usage only)
 """
-function SingleFESpace(
+@inline function SingleFESpace(
     fSpace::AbstractFunctionSpace,
     mesh::AbstractMesh,
     dirichletBndNames = String[];
@@ -200,17 +200,14 @@ function SingleFESpace(
 )
     dhl = DofHandler(mesh, fSpace, size, isContinuous; periodicity, eps_geom)
 
-    # Convert String -> Symbols and ensure that every input boundary name is known in the mesh
-    dirichletBndSymbols = Symbol.(dirichletBndNames)
-    for name in dirichletBndSymbols
-        @assert boundary_index(mesh, String(name)) !== nothing "Error with the Dirichlet condition on '$name' : this is not a boundary name. Boundary names are : $(boundary_names(mesh))"
-    end
+    dirichlet_names = BoundaryName[static_boundary_name(name) for name in dirichletBndNames]
+    @assert all(name -> boundary_index(mesh, name) !== nothing, dirichlet_names) "Every Dirichlet boundary name must exist in the mesh."
 
-    return SingleFESpace{size, typeof(fSpace), typeof(dhl), typeof(dirichletBndSymbols)}(
+    return SingleFESpace{size, typeof(fSpace), typeof(dhl), typeof(dirichlet_names)}(
         fSpace,
         dhl,
         isContinuous,
-        dirichletBndSymbols,
+        dirichlet_names,
     )
 end
 
@@ -221,8 +218,8 @@ end
 """
 A TrialFESpace is basically a SingleFESpace plus other attributes (related to boundary conditions)
 
-`dirichletValues` is a NamedTuple whose keys are the boundary names (as symbols) and values are
-functions of time such that `t -> AbstractLazy`
+`dirichletValues` stores functions of time such that `t -> AbstractLazy`, in the
+same order as the boundary names in the underlying space.
 
 # Constructors
 ```
@@ -276,53 +273,68 @@ struct TrialFESpace{S, FE <: AbstractSingleFESpace, D} <: AbstractFESpace{S}
     dirichletValues::D
 end
 
+"""
+    dirichlet_time_function(value)
+
+Return a function of time yielding the Dirichlet value as an `AbstractLazy`.
+"""
+function dirichlet_time_function(value)
+    if value isa Function
+        return value
+    elseif value isa AbstractLazy
+        return t -> value
+    elseif value isa Union{Number, AbstractVector}
+        return t -> PhysicalFunction(x -> value)
+    else
+        error(
+            "Dirichlet value must be <: Union{Function, Number, AbstractVector, AbstractLazy}, but is $(typeof(value))",
+        )
+    end
+end
+
 function TrialFESpace(
     fSpace::AbstractFunctionSpace,
     mesh::AbstractMesh,
-    dirichlet::Dict{String} = Dict{String, Any}();
+    dirichlet::Dict{String, V};
     kwargs...,
-)
-    # Build FESpace
-    feSpace = SingleFESpace(fSpace, mesh, keys(dirichlet); kwargs...)
-
-    # Transform any constant value into a function of t->PhysicalFunction() or any AbstractLazy into t->lazy
-    function diri_val_to_time_func(v)
-        if v isa Function
-            return v
-        elseif v isa AbstractLazy
-            return t -> v
-        elseif v isa Union{Number, AbstractVector}
-            return t -> PhysicalFunction(x -> v)
-        else
-            error(
-                "Dirichlet value must be <: Union{Function, Number, AbstractLazy}, but is $(typeof(v))",
-            )
-        end
+) where {V}
+    # Use the same key order for the names and their values.
+    names = collect(keys(dirichlet))
+    feSpace = SingleFESpace(fSpace, mesh, names; kwargs...)
+    # With abstract input types, fix the vector type before seeing the values.
+    # Otherwise map may widen the vector at runtime, which JuliaC cannot trim.
+    time_function(name) = dirichlet_time_function(dirichlet[name])
+    functions = if isconcretetype(V)
+        map(time_function, names)
+    else
+        Function[time_function(name) for name in names]
     end
-    d = Dict(Symbol(k) => diri_val_to_time_func(v) for (k, v) in dirichlet)
-
-    # Transform the dict into a NamedTuple (for GPU compatibility)
-    dirichletValues = (; zip(keys(d), values(d))...)
-
-    return TrialFESpace(feSpace, dirichletValues)
+    return TrialFESpace(feSpace, functions)
 end
 
-function TrialFESpace(feSpace, dirichletValues)
-    TrialFESpace{get_size(feSpace), typeof(feSpace), typeof(dirichletValues)}(
-        feSpace,
-        dirichletValues,
-    )
+function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh; kwargs...)
+    feSpace = SingleFESpace(fSpace, mesh; kwargs...)
+    return TrialFESpace(feSpace, ())
+end
+
+function TrialFESpace(feSpace::AbstractSingleFESpace{S}, dirichletValues) where {S}
+    return TrialFESpace{S, typeof(feSpace), typeof(dirichletValues)}(feSpace, dirichletValues)
 end
 
 function TrialFESpace(
     fSpace::AbstractFunctionSpace,
     mesh::AbstractMesh,
     type::Symbol,
-    dirichlet::Dict{String} = Dict{String, Any}();
+    dirichlet::Dict{String};
     kwargs...,
 )
     @assert type ∈ (:continuous, :discontinuous) "Invalid variable type. Must be ':continuous' or ':discontinuous'"
     TrialFESpace(fSpace, mesh, dirichlet; isContinuous = type == :continuous, kwargs...)
+end
+
+function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh, type::Symbol; kwargs...)
+    @assert type ∈ (:continuous, :discontinuous) "Invalid variable type. Must be ':continuous' or ':discontinuous'"
+    return TrialFESpace(fSpace, mesh; isContinuous = type == :continuous, kwargs...)
 end
 
 """
@@ -341,7 +353,7 @@ function MultiplierFESpace(mesh::AbstractMesh, size::Int = 1, kwargs...)
     ndofs = ones(Int, ncells(mesh), size)
     ndofs_tot = length(unique(iglob)) # TODO : why using length∘unique, isn't it just `size`?
     dhl = DofHandler(iglob, offset, ndofs, ndofs_tot)
-    diri = Int[]
+    diri = BoundaryName[]
 
     feSpace = SingleFESpace{size, typeof(fSpace), typeof(dhl), typeof(diri)}(
         fSpace,
@@ -350,14 +362,26 @@ function MultiplierFESpace(mesh::AbstractMesh, size::Int = 1, kwargs...)
         diri,
     )
 
-    return TrialFESpace(feSpace, (;)) # Empty NamedTuple for dirichlet values
+    return TrialFESpace(feSpace, ())
 end
 
 """
-Return the values associated to a Dirichlet condition
+    get_dirichlet_values(feSpace::TrialFESpace)
+    get_dirichlet_values(feSpace::TrialFESpace, name)
+
+Return the Dirichlet time functions, or the function associated with one
+boundary given by its `BoundaryName` or string name.
 """
 get_dirichlet_values(feSpace::TrialFESpace) = feSpace.dirichletValues
-get_dirichlet_values(feSpace::TrialFESpace, bnd::Symbol) = feSpace.dirichletValues[bnd]
+
+function get_dirichlet_values(feSpace::TrialFESpace, name::BoundaryName)
+    names = get_dirichlet_boundary_tags(feSpace)
+    position = boundary_index(names, name; required = true)
+    return get_dirichlet_values(feSpace)[position]
+end
+
+get_dirichlet_values(feSpace::TrialFESpace, name::String) =
+    get_dirichlet_values(feSpace, static_boundary_name(name))
 
 """
 A TestFESpace is basically a SingleFESpace plus other attributes (related to boundary conditions)
@@ -401,7 +425,7 @@ function TestFESpace(
     return TestFESpace(feSpace)
 end
 
-TestFESpace(feSpace) = TestFESpace{get_size(feSpace), typeof(feSpace)}(feSpace)
+TestFESpace(feSpace::AbstractSingleFESpace{S}) where {S} = TestFESpace{S, typeof(feSpace)}(feSpace)
 TestFESpace(trialFESpace::TrialFESpace) = TestFESpace(parent(trialFESpace))
 
 const TrialOrTest{S, FE} = Union{TrialFESpace{S, FE}, TestFESpace{S, FE}}
