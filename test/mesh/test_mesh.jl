@@ -104,8 +104,97 @@
     nodes = [Bcube.Node([0.0]), Bcube.Node([1.0])]
     celltypes = [Bcube.Bar2_t()]
     cell2node = Bcube.Connectivity([2], [1, 2])
-    bc_names = Dict(1 => "xmin", 2 => "xmax", 3 => "EMPTY_BC")
-    bc_nodes = Dict(1 => [1], 2 => [2])
-    mesh = Bcube.Mesh(nodes, celltypes, cell2node; bc_names = bc_names, bc_nodes = bc_nodes)
-    @test Bcube.boundary_nodes(mesh, :EMPTY_BC) == Int64[]
+    bc_nodes = Dict("xmin" => [1], "xmax" => [2], "EMPTY_BC" => Int[])
+    mesh = Bcube.Mesh(nodes, celltypes, cell2node; bc_nodes)
+    empty_position = boundary_index(mesh, "EMPTY_BC")
+    @test empty_position == 1
+    @test boundary_names(mesh) == ("EMPTY_BC", "xmax", "xmin")
+    @test Bcube.boundary_names(mesh, empty_position) == "EMPTY_BC"
+    @test Bcube.boundary_nodes(mesh, "EMPTY_BC") == Int[]
+    @test Bcube.boundary_faces(mesh, "EMPTY_BC") == Int[]
+    @test Bcube.boundary_faces(mesh)[empty_position] == Int[]
+    @test boundary_index(mesh, "unknown") === nothing
+    @test boundary_index(mesh, "EMPTY_BC"; required = true) == empty_position
+    @test boundary_index(mesh, Bcube.BoundaryName("EMPTY_BC"); required = true) ==
+          empty_position
+    @test_throws KeyError boundary_index(mesh, "unknown"; required = true)
+    @test_throws KeyError boundary_index(
+        mesh,
+        Bcube.BoundaryName("unknown");
+        required = true,
+    )
+    @test_throws KeyError boundary_index(mesh, "xmin\0"; required = true)
+    @test_throws KeyError Bcube.boundary_faces(mesh, "unknown")
+    @test_throws ArgumentError Bcube.Mesh(
+        nodes,
+        celltypes,
+        cell2node;
+        bc_nodes = Dict("xmin\0" => [1]),
+    )
+
+    @test_throws ArgumentError Bcube.Mesh(
+        nodes,
+        celltypes,
+        cell2node;
+        bc_nodes = Dict(repeat("é", 17) => [1]),
+    )
+    @test boundary_index(mesh, repeat("é", 17)) === nothing
+    @test boundary_index(mesh, "xmin\0") === nothing
+    bc_faces = Dict("given" => [2], "empty_faces" => Int[])
+    with_faces = Bcube.Mesh(nodes, celltypes, cell2node; bc_faces)
+    @test boundary_names(with_faces) == ("empty_faces", "given")
+    @test boundary_faces(with_faces, "given") == [2]
+    @test isempty(boundary_nodes(with_faces, "given"))
+    @test isempty(boundary_faces(with_faces, "empty_faces"))
+
+    calculated = Bcube.Mesh(nodes, celltypes, cell2node; bc_nodes, bc_faces)
+    @test boundary_names(calculated) == ("EMPTY_BC", "empty_faces", "given", "xmax", "xmin")
+    @test isempty(boundary_faces(calculated, "given"))
+    @test length(boundary_faces(calculated, "xmin")) == 1
+    @test_throws AssertionError Bcube.Mesh(
+        nodes,
+        celltypes,
+        cell2node;
+        bc_nodes,
+        bc_faces,
+        buildboundaryfaces = true,
+    )
+
+    legacy_names = Dict(-4 => "xmin", 17 => "xmax", 91 => "EMPTY_BC")
+    legacy = Bcube.Mesh(
+        nodes,
+        celltypes,
+        cell2node;
+        bc_names = legacy_names,
+        bc_nodes = Dict(-4 => [1], 17 => [2]),
+        buildboundaryfaces = true,
+    )
+    @test boundary_names(legacy) == boundary_names(mesh)
+    @test boundary_nodes(legacy, "xmin") == boundary_nodes(mesh, "xmin")
+    @test isempty(boundary_faces(legacy, "EMPTY_BC"))
+    legacy_faces = Bcube.Mesh(
+        nodes,
+        celltypes,
+        cell2node;
+        bc_names = Dict(17 => "given", 91 => "empty_faces"),
+        bc_faces = Dict(17 => [2]),
+    )
+    @test boundary_names(legacy_faces) == boundary_names(with_faces)
+    @test boundary_faces(legacy_faces, "given") == [2]
+
+    without_faces = Bcube.Mesh(nodes, celltypes, cell2node; buildfaces = false)
+    @test !Bcube.has_faces(without_faces)
+    @test isempty(boundary_names(without_faces))
+    @test isempty(boundary_faces(without_faces))
+
+    moved = Bcube.translate(mesh, [3.0])
+    @test boundary_names(moved) == boundary_names(mesh)
+    @test boundary_nodes(mesh) === mesh.bc_nodes
+    @test boundary_faces(mesh) === mesh.bc_faces
+    for position in 1:nboundaries(mesh)
+        @test boundary_nodes(moved, position) == boundary_nodes(mesh, position)
+        @test boundary_faces(moved, position) == boundary_faces(mesh, position)
+    end
+    @test Bcube.get_coords(first(get_nodes(moved))) == [3.0]
+    @test Bcube.get_coords(first(get_nodes(mesh))) == [0.0]
 end

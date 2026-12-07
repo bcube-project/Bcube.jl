@@ -23,7 +23,6 @@ function topodim(::AbstractMesh{topoDim}, label::Symbol) where {topoDim}
 end
 
 @inline boundary_names(mesh::AbstractMesh) = boundary_names(parent(mesh))
-@inline boundary_tag(mesh::AbstractMesh, name) = boundary_tag(parent(mesh), name)
 @inline get_nodes(mesh::AbstractMesh) = get_nodes(parent(mesh))
 @inline ncells(mesh::AbstractMesh) = ncells(parent(mesh))
 
@@ -134,7 +133,27 @@ end
 @inline get_node_loc_to_glob(metadata::ParentMeshMetaData) = metadata.node_l2g
 @inline get_elt_loc_to_glob(metadata::ParentMeshMetaData) = metadata.elt_l2g
 
+const BoundaryName = PaddedStaticString{BOUNDARY_NAME_CAPACITY, 0x00}
+
 """
+    static_boundary_name(name::String)
+
+Encode a boundary name as a zero-padded `BoundaryName`. Reject names containing
+NUL bytes or exceeding `BOUNDARY_NAME_CAPACITY` UTF-8 bytes.
+"""
+function static_boundary_name(name::String)
+    ncodeunits(name) ≤ BOUNDARY_NAME_CAPACITY || throw(
+        ArgumentError("Boundary names must fit in $(BOUNDARY_NAME_CAPACITY) UTF-8 bytes"),
+    )
+    0x00 in codeunits(name) &&
+        throw(ArgumentError("Boundary names cannot contain NUL bytes"))
+    return BoundaryName(name)
+end
+static_boundary_name(name::BoundaryName) = name
+
+"""
+    Mesh(nodes, celltypes, cell2nodes; kwargs...)
+
 The standard implementation of `AbstractMesh` for Bcube.
 
 # High-level constructor:
@@ -143,18 +162,24 @@ Mesh(
     nodes,
     celltypes::E,
     cell2nodes::C;
-    bc_names::Dict{Int, String} = Dict{Int, String}(),
-    bc_nodes::Dict{Int, Vector{Int}} = Dict{Int, Vector{Int}}(),
+    bc_nodes::Dict{String, Vector{Int}} = Dict{String, Vector{Int}}(),
+    bc_faces::Dict{String, Vector{Int}} = Dict{String, Vector{Int}}(),
 ) where {E <: AbstractVector{<:AbstractEntityType}, C <: AbstractConnectivity}
 ```
 
 Note that the only mandatory arguments are an array of `Node`, an array of `AbstractEntityType` giving the type of each cell,
 and the cell-to-nodes connectivity.
 
-Additionnaly, one may specify boundary conditions using `bc_names` and `bc_nodes`; those two inputs being dictionnaries where
-boundary tags are associated to names and nodes indices respectively:
-* `bc_names` : <boundary tag> => <boundary names>
-* `bc_nodes` : <boundary tag> => <boundary nodes tags>
+Boundary conditions are supplied as dictionaries from boundary names to node
+indices (`bc_nodes`) or face indices (`bc_faces`). The union of their keys
+defines the boundary groups in sorted name order, including empty groups.
+
+When `bc_nodes` is nonempty, face groups are calculated from the nodes and
+replace any supplied face groups. With `buildboundaryfaces=true`, `bc_nodes`
+must be nonempty and `bc_faces` must be empty.
+
+The deprecated keyword `bc_names` can map integer identifiers to
+boundary names when `bc_nodes` and `bc_faces` use integer keys.
 
 # Example
 Example to build the mesh of one quad and a triangle
@@ -162,9 +187,8 @@ Example to build the mesh of one quad and a triangle
 julia> nodes = [Node([1., 0.]), Node([2., 0.]), Node([3., 0.]), Node([1., 1.]), Node([2., 1.])]
 julia> celltypes = [Quad4_t(), Tri3_t()]
 julia> cell2node = Connectivity([4, 3], [1, 2, 5, 3, 2, 3, 5])
-julia> bc_names = Dict(tag => name for (tag, name) in enumerate(("South", "West")))
-julia> bc_nodes = Dict(1 => [1, 3, 3], 2 => [1, 4])
-julia> mesh = Mesh(nodes, celltypes, cell2node; bc_names, bc_nodes)
+julia> bc_nodes = Dict("South" => [1, 3, 3], "West" => [1, 4])
+julia> mesh = Mesh(nodes, celltypes, cell2node; bc_nodes)
 ```
 
 The constructor contains actually more arguments that the one exposed above, checkout the source files to get more information.
@@ -177,17 +201,19 @@ A few methods help inspecting the mesh, the more common being:
 * `boundary_nodes(mesh::Mesh)`
 
 # Dev notes
-For GPU compatibility, boundary tags internally correspond to the `Symbol` obtained from the original name (a `String`).
+The boundary groups use dense positions for indexing and for face-to-boundary
+connectivity.
 
 """
-struct Mesh{topoDim, spaceDim, N, E, C, BCn, BCf, ANi, ACi, M, Ba} <:
+struct Mesh{topoDim, spaceDim, N, E, C, Names, BCn, BCf, ANi, ACi, M, Ba} <:
        AbstractMesh{topoDim, spaceDim}
     nodes::N
     entities::E
     connectivities::C
 
-    bc_nodes::BCn #Vector{Vector{Int}}
-    bc_faces::BCf #Vector{Vector{Int}}
+    bc_names::Names
+    bc_nodes::BCn
+    bc_faces::BCf
 
     absoluteNodeIndices::ANi
     absoluteCellIndices::ACi
@@ -198,7 +224,6 @@ struct Mesh{topoDim, spaceDim, N, E, C, BCn, BCf, ANi, ACi, M, Ba} <:
 end
 
 function Mesh(
-    topoDim::Int,
     nodes::AbstractVector{<:Node{spaceDim, T}},
     celltypes::Vector{E},
     cell2node::C,
@@ -206,41 +231,93 @@ function Mesh(
     absoluteNodeIndices::AbstractVector{<:Integer},
     buildfaces::Bool,
     buildboundaryfaces::Bool,
-    bc_nodes::NamedTuple,
-    bc_faces::NamedTuple,
+    bc_names::Vector{BoundaryName},
+    bc_nodes::Vector{Vector{Int}},
+    bc_faces::Vector{Vector{Int}},
     metadata::AbstractMeshMetaData,
     backend::AbstractBcubeBackend,
-) where {T <: Real, spaceDim, E <: AbstractEntityType, C <: AbstractConnectivity}
+) where {
+    T <: Real,
+    spaceDim,
+    topoDim,
+    E <: AbstractEntityType{topoDim},
+    C <: AbstractConnectivity,
+}
     @assert topoDim ≤ spaceDim
 
-    # to improve type-stability (through union-splitting if needed)
     celltypes = convert_to_vector_of_union(celltypes)
 
     nodetypes = Node_t[Node_t() for i in 1:length(nodes)]
     entities = (cell = celltypes, node = nodetypes)
 
     c2n = MeshConnectivity(:cell, :node, cell2node)
-    connectivities = (c2n = c2n,)
+    node_groups = pack_boundary_groups(bc_nodes)
+    boundary_data = (bc_names, node_groups)
 
     if buildfaces
         facetypes, c2f, f2c, f2n = _build_faces!(c2n, celltypes)
-        facetypes = convert_to_vector_of_union(facetypes)  # to improve type-stability (through union-splitting if needed)
-        connectivities = (connectivities..., c2f = c2f, f2c = f2c, f2n = f2n)
-        entities = (entities..., face = facetypes)
-        _bc_faces = bc_faces
+        entities_with_faces = (cell = celltypes, node = nodetypes, face = facetypes)
+        if buildboundaryfaces
+            f2bc, bc_faces = _build_boundary_faces!(f2n, f2c, bc_nodes)
+            return Mesh{topoDim, spaceDim}(
+                nodes,
+                entities_with_faces,
+                (; c2n, c2f, f2c, f2n, f2bc),
+                boundary_data...,
+                pack_boundary_groups(bc_faces),
+                absoluteNodeIndices,
+                absoluteCellIndices,
+                metadata,
+                backend,
+            )
+        else
+            return Mesh{topoDim, spaceDim}(
+                nodes,
+                entities_with_faces,
+                (; c2n, c2f, f2c, f2n),
+                boundary_data...,
+                pack_boundary_groups(bc_faces),
+                absoluteNodeIndices,
+                absoluteCellIndices,
+                metadata,
+                backend,
+            )
+        end
+    else
+        @assert !buildboundaryfaces "Faces must be built before boundary faces"
+        return Mesh{topoDim, spaceDim}(
+            nodes,
+            entities,
+            (; c2n),
+            boundary_data...,
+            pack_boundary_groups(bc_faces),
+            absoluteNodeIndices,
+            absoluteCellIndices,
+            metadata,
+            backend,
+        )
     end
-    if buildboundaryfaces
-        @assert buildfaces "Faces must be built before boundary faces"
-        f2bc, _bc_faces = _build_boundary_faces!(f2n, f2c, bc_nodes)
-        connectivities = (connectivities..., f2bc = f2bc)
-    end
+end
 
-    Mesh{
-        topoDim,
-        spaceDim,
+function Mesh{D, S}(
+    nodes,
+    entities,
+    connectivities,
+    bc_names,
+    bc_nodes,
+    bc_faces,
+    absoluteNodeIndices,
+    absoluteCellIndices,
+    metadata,
+    backend,
+) where {D, S}
+    return Mesh{
+        D,
+        S,
         typeof(nodes),
         typeof(entities),
         typeof(connectivities),
+        typeof(bc_names),
         typeof(bc_nodes),
         typeof(bc_faces),
         typeof(absoluteNodeIndices),
@@ -251,8 +328,9 @@ function Mesh(
         nodes,
         entities,
         connectivities,
+        bc_names,
         bc_nodes,
-        _bc_faces,
+        bc_faces,
         absoluteNodeIndices,
         absoluteCellIndices,
         metadata,
@@ -260,35 +338,41 @@ function Mesh(
     )
 end
 
+function Mesh(nodes, celltypes, cell2nodes; bc_names = nothing, kwargs...)
+    # Julia dispatches methods on positional arguments, so forward the legacy
+    # keyword as a positional argument to select the constructor.
+    return Mesh(nodes, celltypes, cell2nodes, bc_names; kwargs...)
+end
+
 function Mesh(
     nodes,
     celltypes::E,
-    cell2nodes::C;
+    cell2nodes::C,
+    ::Nothing;
     buildfaces::Bool = true,
     buildboundaryfaces::Bool = false,
-    bc_names::Dict{Int, String} = Dict{Int, String}(),
-    bc_nodes::Dict{Int, Vector{Int}} = Dict{Int, Vector{Int}}(),
-    bc_faces::Dict{Int, Vector{Int}} = Dict{Int, Vector{Int}}(),
+    bc_nodes::Dict{String, Vector{Int}} = Dict{String, Vector{Int}}(),
+    bc_faces::Dict{String, Vector{Int}} = Dict{String, Vector{Int}}(),
     metadata::AbstractMeshMetaData = DefaultMeshMetaData(),
     backend::AbstractBcubeBackend = get_bcube_backend(),
-    absoluteCellIndices::AbstractVector{<:Integer} = Int[],#1:length(celltypes),
-    absoluteNodeIndices::AbstractVector{<:Integer} = Int[],#1:length(nodes),
+    absoluteCellIndices::AbstractVector{<:Integer} = Int[],
+    absoluteNodeIndices::AbstractVector{<:Integer} = Int[],
 ) where {E <: AbstractVector{<:AbstractEntityType}, C <: AbstractConnectivity}
-    topoDim = topodim(valtype(celltypes))
     if buildboundaryfaces
-        @assert (!isempty(bc_names) && !isempty(bc_nodes)) "bc_names and bc_nodes must be provided to build boundary faces"
+        @assert !isempty(bc_nodes) "bc_nodes must be provided to build boundary faces"
         @assert isempty(bc_faces) "`bc_faces` is not supported yet"
     else
-        (!isempty(bc_names) && !isempty(bc_nodes)) ? buildboundaryfaces = true : nothing
+        buildboundaryfaces = !isempty(bc_nodes)
     end
-    _names = (Symbol(bc_names[i]) for i in keys(bc_names))
-    _nodes = (get(bc_nodes, i, Int[]) for i in keys(bc_names))
-    _faces = (get(bc_faces, i, Int[]) for i in keys(bc_names))
-    nt_bc_nodes = (; zip(_names, _nodes)...)
-    nt_bc_faces = (; zip(_names, _faces)...)
+    names = collect(keys(bc_nodes))
+    for name in keys(bc_faces)
+        haskey(bc_nodes, name) || push!(names, name)
+    end
+    sort!(names)
+    node_groups = map(name -> get(bc_nodes, name, Int[]), names)
+    face_groups = map(name -> get(bc_faces, name, Int[]), names)
 
     Mesh(
-        topoDim,
         nodes,
         celltypes,
         cell2nodes,
@@ -296,10 +380,56 @@ function Mesh(
         absoluteNodeIndices,
         buildfaces,
         buildboundaryfaces,
-        nt_bc_nodes,
-        nt_bc_faces,
+        map(static_boundary_name, names),
+        node_groups,
+        face_groups,
         metadata,
         backend,
+    )
+end
+
+function Mesh(
+    nodes,
+    celltypes::AbstractVector{<:AbstractEntityType},
+    cell2nodes::AbstractConnectivity,
+    bc_names::Dict{Int, String};
+    buildboundaryfaces::Bool = false,
+    bc_nodes::Dict{Int, Vector{Int}} = Dict{Int, Vector{Int}}(),
+    bc_faces::Dict{Int, Vector{Int}} = Dict{Int, Vector{Int}}(),
+    kwargs...,
+)
+    Base.depwarn(
+        "Mesh with bc_names and integer-keyed boundary dictionaries is deprecated. " *
+        "Pass bc_nodes and bc_faces as dictionaries keyed by boundary name.",
+        :Mesh,
+    )
+    if buildboundaryfaces
+        @assert !isempty(bc_nodes) "bc_nodes must be provided to build boundary faces"
+        @assert isempty(bc_faces) "`bc_faces` is not supported yet"
+    end
+    length(Set(values(bc_names))) == length(bc_names) ||
+        throw(ArgumentError("Duplicate boundary name"))
+
+    nodes_by_name = Dict{String, Vector{Int}}()
+    faces_by_name = Dict{String, Vector{Int}}()
+    for (identifier, name) in bc_names
+        if !isempty(bc_nodes)
+            nodes_by_name[name] = get(bc_nodes, identifier, Int[])
+        end
+        # Keep names without nodes while leaving the face dictionary empty
+        # when only node groups were supplied.
+        if isempty(bc_nodes) || haskey(bc_faces, identifier)
+            faces_by_name[name] = get(bc_faces, identifier, Int[])
+        end
+    end
+    return Mesh(
+        nodes,
+        celltypes,
+        cell2nodes;
+        bc_nodes = nodes_by_name,
+        bc_faces = faces_by_name,
+        buildboundaryfaces,
+        kwargs...,
     )
 end
 
@@ -350,24 +480,87 @@ end
 @inline connectivities(mesh::Mesh, c::Symbol) = connectivities(mesh)[c]
 @inline connectivities_indices(mesh::Mesh, c::Symbol) = indices(connectivities(mesh, c))
 
-@inline boundary_names(mesh::Mesh) = keys(mesh.bc_nodes)
-@inline boundary_names(mesh::Mesh, tag) = keys(mesh.bc_nodes)[tag]
-@inline boundary_nodes(mesh::Mesh) = mesh.bc_nodes
-@inline boundary_nodes(mesh::Mesh, tag) = mesh.bc_nodes[tag]
-@inline boundary_faces(mesh::Mesh) = mesh.bc_faces
-@inline boundary_faces(mesh::Mesh, tag) = mesh.bc_faces[tag]
-@inline nboundaries(mesh::Mesh) = length(keys(boundary_names(mesh)))
-@inline function boundary_tag(mesh::Mesh, name::Union{String, Symbol})
-    findfirst(i -> i == Symbol(name), boundary_names(mesh))
+function pack_boundary_groups(groups)
+    isempty(groups) && return Connectivity{Int, Vector{Int}, Vector{Int}}(0, 0, [1], Int[])
+    return Connectivity(groups)
 end
-@inline function boundary_faces(mesh::Mesh, name::Union{String, Symbol})
-    mesh.bc_faces[Symbol(name)]
+
+# codeunits excludes the padding, including on StaticStrings 0.2.
+boundary_name_as_string(name::BoundaryName) = String(collect(UInt8, codeunits(name)))
+
+function boundary_names(mesh::Mesh)
+    return map(boundary_name_as_string, Tuple(mesh.bc_names))
+end
+
+function boundary_names(mesh::Mesh, position::Integer)
+    return boundary_name_as_string(mesh.bc_names[position])
+end
+
+@inline boundary_nodes(mesh::Mesh) = mesh.bc_nodes
+@inline boundary_faces(mesh::Mesh) = mesh.bc_faces
+
+@inline boundary_nodes(mesh::Mesh, position::Integer) = mesh.bc_nodes[position]
+@inline boundary_faces(mesh::Mesh, position::Integer) = mesh.bc_faces[position]
+@inline nboundaries(mesh::Mesh) = length(mesh.bc_names)
+
+@inline boundary_index(
+    mesh::AbstractMesh,
+    name::Union{String, BoundaryName};
+    required::Bool = false,
+) = boundary_index(parent(mesh), name; required)
+
+"""
+    boundary_index(mesh::Mesh, name::Union{String, BoundaryName}; required = false)
+
+Return the dense position of the named boundary group. If the name is absent,
+return `nothing` by default or throw `KeyError(name)` when `required=true`.
+"""
+function boundary_index(mesh::Mesh, query::String; required::Bool = false)
+    position = if ncodeunits(query) ≤ BOUNDARY_NAME_CAPACITY && !(0x00 in codeunits(query))
+        boundary_index(mesh, BoundaryName(query))
+    else
+        nothing
+    end
+    required && position === nothing && throw(KeyError(query))
+    return position
+end
+
+function boundary_index(mesh::Mesh, query::BoundaryName; required::Bool = false)
+    names = mesh.bc_names
+    query_bytes = Tuple(query)
+    @inbounds for position in eachindex(names)
+        # Compare the padded bytes directly so this path also compiles for a GPU.
+        name_bytes = Tuple(names[position])
+        same_name = true
+        for index in eachindex(query_bytes)
+            same_name &= name_bytes[index] == query_bytes[index]
+        end
+        same_name && return position
+    end
+    required && throw(KeyError(query))
+    return nothing
+end
+
+Base.@deprecate_binding boundary_tag boundary_index
+
+function boundary_nodes(mesh::Mesh, name::Union{String, BoundaryName})
+    boundary_nodes(mesh, boundary_index(mesh, name; required = true))
+end
+function boundary_faces(mesh::Mesh, name::Union{String, BoundaryName})
+    boundary_faces(mesh, boundary_index(mesh, name; required = true))
 end
 
 get_absolute_node_indices(mesh) = mesh.absoluteNodeIndices
 get_absolute_cell_indices(mesh) = mesh.absoluteCellIndices
 
-function _build_faces!(c2n::MeshConnectivity, celltypes)
+function face_storage_type(::Type{E}) where {E}
+    if E isa Union
+        return Union{face_storage_type(E.a), face_storage_type(E.b)}
+    end
+    return isconcretetype(E) ? eltype(facetypes(E)) : AbstractEntityType
+end
+
+function _build_faces!(c2n::MeshConnectivity, celltypes::Vector{E}) where {E}
     c2n_indices = indices(c2n)
     T = eltype(c2n_indices)
     #build face->cell connectivity
@@ -375,7 +568,7 @@ function _build_faces!(c2n::MeshConnectivity, celltypes)
     c2f_indices = [T[] for i in 1:length(celltypes)]
     f2c_indices = Vector{SVector{2, T}}()
     f2n_indices = Vector{Vector{T}}()
-    face_types = Vector{AbstractEntityType}()
+    face_types = Vector{face_storage_type(E)}()
     sizehint!(f2c_indices, sum(nfaces, celltypes))
     nface = zero(T)
     for (i, (_c, _c2n)) in enumerate(zip(celltypes, c2n_indices))
@@ -409,10 +602,7 @@ function _build_faces!(c2n::MeshConnectivity, celltypes)
         Connectivity([length(a) for a in f2n_indices], reduce(vcat, f2n_indices)),
     )
 
-    # try to convert `face_types` to a vector of concrete type when it is possible
-    _face_types = identity.(face_types)
-
-    return _face_types, c2f, f2c, f2n
+    return face_types, c2f, f2c, f2n
 end
 
 """
@@ -420,10 +610,11 @@ end
 
 Find boundary faces (all faces with only 1 adjacent cell) from the face-to-node,
 face-to-cell connectivities, and the list of tagged nodes (i.e, list of the nodes
-belonging to each bc).
+belonging to each bc). Return the face-to-group connectivity and the face indices
+grouped by boundary position, with an empty vector for each group without faces.
 """
 function _build_boundary_faces!(f2n::MeshConnectivity, f2c::MeshConnectivity, bc_nodes)
-    @assert (bc_nodes ≠ nothing) "bc_names and bc_nodes must be defined"
+    @assert (bc_nodes ≠ nothing) "bc_nodes must be defined"
     @assert length(indices(f2n)) == length(indices(f2c)) "invalid f2n and/or f2c"
     @assert length(indices(f2n)) ≠ 0 "invalid f2n and/or f2c"
 
@@ -448,14 +639,16 @@ function _build_boundary_faces!(f2n::MeshConnectivity, f2c::MeshConnectivity, bc
         x
     end
 
+    faces_by_boundary = map(nodes -> sizehint!(Int[], length(nodes)), bc_nodes)
     f2c = indices(f2c)
     for (iface, f2n) in enumerate(indices(f2n))
         if length(f2c[iface]) == 1
             # Search for associated BC (if any)
             # Rq: there might not be any BC, for instance if the face if a ghost-cell face
-            for (tag, nodes) in enumerate(node2bc)
-                if all(view(nodes, f2n))
-                    push!(f2bc_indices, tag)
+            for (position, nodes) in enumerate(node2bc)
+                if all(node -> nodes[node], f2n)
+                    push!(faces_by_boundary[position], iface)
+                    push!(f2bc_indices, position)
                     f2bc_numindices[iface] = 1
                     break
                 end
@@ -466,63 +659,7 @@ function _build_boundary_faces!(f2n::MeshConnectivity, f2c::MeshConnectivity, bc
     # add face->bc connectivities in mesh struct
     f2bc = MeshConnectivity(:face, :face, Connectivity(f2bc_numindices, f2bc_indices))
 
-    # create bc_faces
-    if length(bc_nodes) > 0
-        f2bc_indices = indices(f2bc)
-        #bc2f_indices = [[i for (i,bc) in enumerate(indices(f2bc)) if length(bc)>0 && bc[1]==bctag] for bctag in keys(bc_names)]
-        #bc_faces = (;zip(Symbol.(keys(bc_names)), bc2f_indices)...)
-        bc_faces = (;
-            zip(
-                keys(bc_nodes),
-                [
-                    [
-                        i for (i, bc) in enumerate(indices(f2bc)) if
-                        length(bc) > 0 && bc[1] == bctag
-                    ] for bctag in 1:length(bc_nodes)
-                ],
-            )...,
-        )
-    end
-
-    return f2bc, bc_faces
-end
-
-""" Note : this function isn't actually used anywhere, see  _build_boundary_faces! instead"""
-function build_boundary_faces!(mesh::Mesh)
-    @assert (mesh.bc_names ≠ nothing && mesh.bc_nodes ≠ nothing) "bc_names and bc_nodes must be defined"
-    @assert has_faces(mesh) "face entities must be created first"
-    @assert has_connectivities(mesh, :f2n) "face->node connectivity must be defined"
-
-    # find boundary faces (all faces with only 1 adjacent cell)
-
-    f2bc_numindices = zeros(Int, nfaces(mesh))
-    f2bc_indices = Vector{Int}()
-    sizehint!(f2bc_indices, length(f2bc_numindices))
-
-    f2c = connectivities_indices(mesh, :f2c)
-    for (iface, f2n) in enumerate(connectivities_indices(mesh, :f2n))
-        if length(f2c[iface]) == 1
-            f2bc_numindices[iface] = 1
-            for (tag, nodes) in mesh.bc_nodes
-                f2n ⊆ nodes ? (push!(f2bc_indices, tag); break) : nothing
-            end
-        end
-    end
-
-    # add face->bc connectivities in mesh struct
-    mesh.connectivities[:f2bc] =
-        MeshConnectivity(:face, :face, Connectivity(f2bc_numindices, f2bc_indices))
-
-    # create bc_faces
-    if nboundaries(mesh) > 0
-        f2bc = connectivities_indices(mesh, :f2bc)
-        for bctag in keys(mesh.bc_names)
-            mesh.bc_faces[bctag] =
-                [i for (i, bc) in enumerate(f2bc) if length(bc) > 0 && bc[1] == bctag]
-        end
-    end
-
-    return nothing
+    return f2bc, faces_by_boundary
 end
 
 """
