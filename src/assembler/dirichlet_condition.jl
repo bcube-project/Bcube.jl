@@ -256,7 +256,7 @@ function _apply_dirichlet!(
         f_t_lazy = get_dirichlet_values(U, bndTag)(t)
 
         # Build BoundaryFaceDomain for this boundary tag
-        bndDomain = BoundaryFaceDomain(_mesh, String(bndTag))
+        bndDomain = BoundaryFaceDomain(_mesh, bndTag)
 
         # Loop over the faces of the boundary using foreach_element
         foreach_element(bndDomain) do fInfo, _, _
