@@ -526,7 +526,20 @@ function boundary_index(mesh::Mesh, query::String; required::Bool = false)
 end
 
 function boundary_index(mesh::Mesh, query::BoundaryName; required::Bool = false)
-    names = mesh.bc_names
+    return boundary_index(mesh.bc_names, query; required)
+end
+
+"""
+    boundary_index(names::AbstractVector{BoundaryName}, query::BoundaryName; required = false)
+
+Find the position of `query` in the stored boundary names. Return `nothing` if
+absent, or throw `KeyError(query)` when `required=true`.
+"""
+function boundary_index(
+    names::AbstractVector{BoundaryName},
+    query::BoundaryName;
+    required::Bool = false,
+)
     query_bytes = Tuple(query)
     @inbounds for position in eachindex(names)
         # Compare the padded bytes directly so this path also compiles for a GPU.

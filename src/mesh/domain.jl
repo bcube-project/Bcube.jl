@@ -31,7 +31,7 @@ Construct sub‑domains of a mesh grouped by cell type.
 - `indices`: a collection of cell indices to be considered.
 
 # Returns
-A tuple of `SubDomain` objects, each containing:
+A collection of `SubDomain` objects, each containing:
 - a tag to identify groups of `SubDomain` (`tag=1` by default),
 - the cell type,
 - the list of indices belonging to that type.
@@ -41,12 +41,58 @@ function build_subdomains_by_celltypes(mesh, indices)
 end
 
 function build_subdomains_by_celltypes(::AbstractBcubeBackend, mesh, indices)
-    _ctypes = cells(mesh)[indices]
-    ctypes = tuple(unique(_ctypes)...)
-    indice_by_ctypes =
-        map(ct -> indices[filter(i -> _ctypes[i] == ct, 1:length(indices))], ctypes)
-    offsets = cumsum_exclusive(map(length, indice_by_ctypes))
-    return SubDomain.(1, ctypes, indice_by_ctypes, offsets)
+    return group_subdomains(cells(mesh)[indices], indices)
+end
+
+"""
+    group_subdomains(element_types::AbstractVector, indices)
+
+Group the indices by their corresponding element types. Return a vector of
+`SubDomain`s tagged with `1`, ordered by first occurrence of each type. Each
+group preserves the input order of its indices. Its offset is the number of
+indices in the preceding groups.
+
+JuliaC needs the collection type to be known independently of the number of
+groups. For example, `tuple(unique(element_types)...)` produces
+`(Quad4_t(),)` for a nonempty selection of quadrangles, but inference yields
+`Tuple{Vararg{Quad4_t}}` since an empty selection can produce `()`.
+The unknown tuple length prevents JuliaC from resolving the following `map`.
+The vector retains the same type for either selection.
+"""
+function group_subdomains(element_types::AbstractVector{E}, indices) where {E}
+    types = E[]
+    I = eltype(indices)
+    groups = Vector{I}[]
+    for (element_type, index) in zip(element_types, indices)
+        position = findfirst(candidate -> candidate == element_type, types)
+        if position === nothing
+            push!(types, element_type)
+            push!(groups, [index])
+        else
+            push!(groups[position], index)
+        end
+    end
+
+    offset = 0
+    subdomains = Vector{SubDomain{Int, E, Vector{I}}}(undef, length(types))
+    for position in eachindex(types)
+        group = groups[position]
+        subdomains[position] =
+            SubDomain{Int, E, Vector{I}}(1, types[position], group, offset)
+        offset += length(group)
+    end
+    return subdomains
+end
+
+"""
+    domain_tags(subdomains, backend::AbstractBcubeBackend)
+
+Return the distinct tags in first-occurrence order as a tuple. CPU groups
+created by `group_subdomains` all have tag `1`.
+"""
+domain_tags(subdomains, ::AbstractBcubeBackend) = tuple(unique(map(get_tag, subdomains))...)
+function domain_tags(subdomains::Vector{<:SubDomain{Int}}, ::BcubeBackendCPUSerial)
+    isempty(subdomains) ? () : (1,)
 end
 
 """
@@ -59,7 +105,7 @@ Construct sub‑domains of a mesh grouped by face type (including adjacent cell 
 - `indices`: a collection of face indices to be considered.
 
 # Returns
-A tuple of `SubDomain` objects, each containing:
+A collection of `SubDomain` objects, each containing:
 - a tag to identify groups of `SubDomain` (`tag=1` by default),
 - a tuple `(face_type, cell_type₁, cell_type₂)` describing the face and its neighboring cells,
 - the list of indices belonging to that tuple.
@@ -69,14 +115,24 @@ function build_subdomains_by_facetypes(mesh, indices)
 end
 
 function build_subdomains_by_facetypes(::AbstractBcubeBackend, mesh, indices)
-    _ftypes = faces(mesh)[indices]
-    f2c = [connectivities_indices(mesh, :f2c)[i] for i in indices]
-    _ftypes = [(_ftypes[i], cells(mesh)[f2c[i]]...) for i in 1:length(_ftypes)]
-    ftypes = tuple(unique(_ftypes)...)
-    indice_by_ftypes =
-        map(ft -> indices[filter(i -> _ftypes[i] == ft, 1:length(_ftypes))], ftypes)
-    offsets = cumsum_exclusive(map(length, indice_by_ftypes))
-    return SubDomain.(1, ftypes, indice_by_ftypes, offsets)
+    facetypes = faces(mesh)
+    celltypes = cells(mesh)
+    face_cells = connectivities_indices(mesh, :f2c)
+    F, C = eltype(facetypes), eltype(celltypes)
+    # Each face in a Mesh has one or two adjacent cells.
+    types = Vector{Union{Tuple{F, C}, Tuple{F, C, C}}}(undef, length(indices))
+    for (position, face) in enumerate(indices)
+        adjacent_cells = face_cells[face]
+        @assert 1 ≤ length(adjacent_cells) ≤ 2 "A face must have one or two adjacent cells"
+        face_type = facetypes[face]
+        first_cell = celltypes[adjacent_cells[1]]
+        if length(adjacent_cells) == 1
+            types[position] = (face_type, first_cell)
+        else
+            types[position] = (face_type, first_cell, celltypes[adjacent_cells[2]])
+        end
+    end
+    return group_subdomains(types, indices)
 end
 
 """
@@ -179,7 +235,7 @@ end
 
 function build_cell_domain(mesh, indices)
     subdomains = build_subdomains_by_celltypes(mesh, indices)
-    tags = tuple(unique(map(get_tag, subdomains))...)
+    tags = domain_tags(subdomains, get_bcube_backend(mesh))
     CellDomain(mesh, subdomains, tags)
 end
 
@@ -197,7 +253,7 @@ InteriorFaceDomain(mesh::AbstractMesh) = InteriorFaceDomain(parent(mesh))
 InteriorFaceDomain(mesh::Mesh) = InteriorFaceDomain(mesh, inner_faces(mesh))
 function InteriorFaceDomain(mesh::Mesh, indices::AbstractVector{<:Integer})
     subdomains = build_subdomains_by_facetypes(mesh, indices)
-    tags = tuple(unique(map(get_tag, subdomains))...)
+    tags = domain_tags(subdomains, get_bcube_backend(mesh))
     InteriorFaceDomain(mesh, subdomains, tags)
 end
 LazyOperators.pretty_name(domain::InteriorFaceDomain) = "InteriorFaceDomain"
@@ -211,7 +267,7 @@ end
 AllFaceDomain(mesh::AbstractMesh) = AllFaceDomain(mesh, 1:nfaces(mesh))
 function AllFaceDomain(mesh::AbstractMesh, indices)
     subdomains = build_subdomains_by_facetypes(mesh, indices)
-    tags = tuple(unique(map(get_tag, subdomains))...)
+    tags = domain_tags(subdomains, get_bcube_backend(mesh))
     AllFaceDomain(mesh, subdomains, tags)
 end
 LazyOperators.pretty_name(domain::AllFaceDomain) = "AllFaceDomain"
@@ -243,7 +299,7 @@ function BoundaryFaceDomain(mesh::Mesh, bc::PeriodicBCType)
     )
     labels = Tuple(unique((labels_master(bc)..., labels_slave(bc)...)))
     subdomains = build_subdomains_periodic_by_facetypes(mesh, cache)
-    tags = tuple(unique(map(get_tag, subdomains))...)
+    tags = domain_tags(subdomains, get_bcube_backend(mesh))
     BoundaryFaceDomain{
         typeof(mesh),
         typeof(bc),
@@ -421,7 +477,7 @@ function BoundaryFaceDomain(
     cache = bndfaces
     bc = nothing
     subdomains = build_subdomains_by_facetypes(mesh, bndfaces)
-    tags = tuple(unique(map(get_tag, subdomains))...)
+    tags = domain_tags(subdomains, get_bcube_backend(mesh))
     BoundaryFaceDomain{
         typeof(mesh),
         typeof(bc),
