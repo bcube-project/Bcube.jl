@@ -241,7 +241,7 @@ function BoundaryFaceDomain(mesh::Mesh, bc::PeriodicBCType)
         transformation(bc),
         get_tolerance(bc),
     )
-    labels = unique(vcat(labels_master(bc)..., labels_slave(bc)...))
+    labels = Tuple(unique((labels_master(bc)..., labels_slave(bc)...)))
     subdomains = build_subdomains_periodic_by_facetypes(mesh, cache)
     tags = tuple(unique(map(get_tag, subdomains))...)
     BoundaryFaceDomain{
@@ -288,16 +288,9 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
     # Get face -> cell connectivity
     f2c = connectivities_indices(mesh, :f2c)
 
-    # Cell and face types
-    #celltypes = cells(mesh)
-
-    tags1 = map(label -> boundary_tag(mesh, label), labels1)
-    tags2 = map(label -> boundary_tag(mesh, label), labels2)
-
     # Boundary faces
-    bndfaces1 = vcat(map(tag -> boundary_faces(mesh, tag), tags1)...)
-    bndfaces2 = vcat(map(tag -> boundary_faces(mesh, tag), tags2)...)
-    #nbnd1 = length(bndfaces1)
+    bndfaces1 = vcat(map(label -> boundary_faces(mesh, label), labels1)...)
+    bndfaces2 = vcat(map(label -> boundary_faces(mesh, label), labels2)...)
     nbnd2 = length(bndfaces2)
 
     # Allocate result
@@ -419,40 +412,44 @@ or several labels (=names).
 If no label is provided, all the `BoundaryFaceDomain` corresponds
 to all the boundary faces.
 """
-function BoundaryFaceDomain(mesh::Mesh, labels::Tuple{Symbol, Vararg{Symbol}})
-    bndfaces = vcat(map(label -> boundary_faces(mesh, label), labels)...)
+function BoundaryFaceDomain(
+    mesh::Mesh,
+    labels::Tuple{Union{String, BoundaryName}, Vararg{Union{String, BoundaryName}}},
+)
+    names = map(static_boundary_name, labels)
+    bndfaces = vcat(map(name -> boundary_faces(mesh, name), names)...)
     cache = bndfaces
     bc = nothing
-    _labels = (; zip(labels, ntuple(i -> i, length(labels)))...) # store labels as keys of a namedtuple for make it isbits
     subdomains = build_subdomains_by_facetypes(mesh, bndfaces)
     tags = tuple(unique(map(get_tag, subdomains))...)
     BoundaryFaceDomain{
         typeof(mesh),
         typeof(bc),
-        typeof(_labels),
+        typeof(names),
         typeof(cache),
         typeof(subdomains),
         typeof(tags),
     }(
         mesh,
         bc,
-        _labels,
+        names,
         cache,
         subdomains,
         tags,
     )
 end
-function BoundaryFaceDomain(mesh::AbstractMesh, labels::Tuple{String, Vararg{String}})
-    BoundaryFaceDomain(mesh, map(Symbol, labels))
+function BoundaryFaceDomain(mesh::AbstractMesh, label::Union{String, BoundaryName})
+    BoundaryFaceDomain(mesh, (label,))
 end
-BoundaryFaceDomain(mesh::AbstractMesh, label::String) = BoundaryFaceDomain(mesh, (label,))
 function BoundaryFaceDomain(mesh::AbstractMesh)
     labels = values(boundary_names(mesh))
     @assert length(labels) > 0 "The mesh must include at least one boundary name in order to create a BoundaryFaceDomain."
     BoundaryFaceDomain(mesh, labels)
 end
 function BoundaryFaceDomain(mesh::AbstractMesh, args...; kwargs...)
-    BoundaryFaceDomain(parent(mesh), args...; kwargs...)
+    parent_mesh = parent(mesh)
+    parent_mesh === mesh && throw(MethodError(BoundaryFaceDomain, (mesh, args...)))
+    return BoundaryFaceDomain(parent_mesh, args...; kwargs...)
 end
 
 """
@@ -972,20 +969,12 @@ function domain_to_mesh(domain::CellDomain; clipped_bnd_name = "CLIPPED_BND")
     c2n_new = Connectivity([length(x) for x in _c2n_new], vcat(_c2n_new...))
     ctypes = cells(mesh)[I_cells_n2o]
 
-    # Filter bc nodes
-    # First, we filter to remove bnd conditions that does not exist in the new mesh
-    # Second, we remove non-existing nodes from the boundary
-    dict_bc_names = Dict(((i => string(a)) for (i, a) in pairs(boundary_names(mesh)))...)
-    dict_bc_nodes =
-        Dict(((i => boundary_nodes(mesh, i)) for (i, a) in pairs(dict_bc_names))...)
-    dict_bc_faces =
-        Dict(((i => boundary_faces(mesh, i)) for (i, a) in pairs(dict_bc_names))...)
-
-    d1 = filter(((tag, inodes),) -> any(view(hasNode, inodes)), dict_bc_nodes)
-    bc_nodes = Dict(
-        tag => I_nodes_o2n[filter(inode -> hasNode[inode], inodes)] for (tag, inodes) in d1
-    )
-    bc_names = filter(((tag, name),) -> tag ∈ keys(bc_nodes), dict_bc_names)
+    # Keep only boundary nodes present in the extracted mesh.
+    bc_nodes = Dict{String, Vector{Int}}()
+    for (position, name) in enumerate(boundary_names(mesh))
+        retained_nodes = filter(inode -> hasNode[inode], boundary_nodes(mesh, position))
+        isempty(retained_nodes) || (bc_nodes[name] = I_nodes_o2n[retained_nodes])
+    end
 
     # Assign boundary condition to nodes that were not boundary nodes in the old mesh
     # but are bnd nodes in the new mesh
@@ -999,19 +988,12 @@ function domain_to_mesh(domain::CellDomain; clipped_bnd_name = "CLIPPED_BND")
             push!(exterior_nodes, f2n[iface]...)
         end
     end
-    tag = length(bc_nodes) > 0 ? maximum(keys(bc_nodes)) + 1 : 1
-    bc_nodes[tag] = unique(I_nodes_o2n[exterior_nodes])
-    bc_names[tag] = clipped_bnd_name
+    haskey(bc_nodes, clipped_bnd_name) &&
+        throw(ArgumentError("Duplicate boundary name: $clipped_bnd_name"))
+    bc_nodes[clipped_bnd_name] = unique(I_nodes_o2n[exterior_nodes])
 
-    # Metadata
     metadata = ParentMeshMetaData(I_nodes_n2o, I_cells_n2o)
-
-    # Ensure dicts are concrete
-    bc_names = Dict(keys(bc_names) .=> values(bc_names))
-    bc_nodes = Dict(keys(bc_nodes) .=> values(bc_nodes))
-
-    # New mesh
-    return Mesh(get_nodes(mesh)[I_nodes_n2o], ctypes, c2n_new; bc_names, bc_nodes, metadata)
+    return Mesh(get_nodes(mesh)[I_nodes_n2o], ctypes, c2n_new; bc_nodes, metadata)
 end
 
 function domain_to_mesh(domain::AbstractFaceDomain)
@@ -1060,17 +1042,16 @@ function domain_to_mesh(domain::AbstractFaceDomain)
     (domain isa BoundaryFaceDomain) || return return Mesh(nodes, ctypes, c2n; metadata)
 
     # Empty bc
-    bc_names = Dict{Int, String}()
-    bc_nodes = Dict{Int, Vector{Int}}()
+    bc_nodes = Dict{String, Vector{Int}}()
 
-    for (tag, bnd_name) in enumerate(boundary_names(mesh))
+    for (position, bnd_name) in enumerate(boundary_names(mesh))
         # If the boundary is already part of the domain, we skip it
-        (bnd_name ∈ keys(domain.labels)) && continue
+        static_boundary_name(bnd_name) ∈ domain.labels && continue
 
         _bc_nodes = Int[]
         sizehint!(_bc_nodes, length(loc2glo))
 
-        for iface in boundary_faces(mesh, tag)
+        for iface in boundary_faces(mesh, position)
             for inode in _f2n[iface]
                 g2l = glo2loc[inode]
                 # If the local number of this node is >0, it means that it belongs
@@ -1080,13 +1061,12 @@ function domain_to_mesh(domain::AbstractFaceDomain)
         end
 
         if length(_bc_nodes) > 0
-            bc_names[tag] = string(bnd_name)
-            bc_nodes[tag] = _bc_nodes
+            bc_nodes[bnd_name] = _bc_nodes
         end
     end
 
     # New mesh
-    return Mesh(nodes, ctypes, c2n; bc_names, bc_nodes, metadata)
+    return Mesh(nodes, ctypes, c2n; bc_nodes, metadata)
 end
 
 """

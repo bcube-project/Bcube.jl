@@ -380,8 +380,7 @@
             [Tri3_t()],
             Connectivity([3], [1, 2, 3]);
             buildboundaryfaces = true,
-            bc_names = Dict(1 => "boundary"),
-            bc_nodes = Dict(1 => [1, 2, 3]),
+            bc_nodes = Dict("boundary" => [1, 2, 3]),
         )
 
         # Test for divergence free vector field
@@ -413,8 +412,7 @@
             [Quad9_t()],
             Connectivity([9], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
             buildboundaryfaces = true,
-            bc_names = Dict(1 => "boundary"),
-            bc_nodes = Dict(1 => [1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            bc_nodes = Dict("boundary" => [1, 2, 3, 4, 5, 6, 7, 8, 9]),
         )
 
         # Test for divergence free vector field
@@ -446,8 +444,7 @@
             [Quad9_t()],
             Connectivity([9], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
             buildboundaryfaces = true,
-            bc_names = Dict(1 => "boundary"),
-            bc_nodes = Dict(1 => [1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            bc_nodes = Dict("boundary" => [1, 2, 3, 4, 5, 6, 7, 8, 9]),
         )
 
         # Test for divergence free vector field

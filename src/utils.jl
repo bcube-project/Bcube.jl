@@ -55,10 +55,11 @@ matrix_2_vector_of_SA(a) = vec(reinterpret(SVector{size(a, 1), eltype(a)}, a))
     convert_to_vector_of_union(a::Vector{T}) where T
 
 Convert a vector `a`, whose element type is abstract, to
-a vector whose element type is a `Union` of concrete types (if it is possible)
+a vector whose element type is a `Union` of concrete types (if it is possible).
+Return an already union-typed vector as supplied.
 """
 function convert_to_vector_of_union(a::Vector{T}) where {T}
-    if !isconcretetype(T)
+    if !isconcretetype(T) && !(T isa Union)
         types = unique(typeof, a)
         a_ = Union{typeof.(types)...}[a...]
         return a_

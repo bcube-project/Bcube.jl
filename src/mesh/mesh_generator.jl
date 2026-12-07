@@ -14,17 +14,15 @@ e4   c1   e2   c2  e6   e9
 function basic_mesh(; coef_x = 1.0, coef_y = 1.0)
     x = coef_x .* [0.0, 1.0, 2.0, 3.0, 0.0, 1.0, 2.0]
     y = coef_y .* [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
-    nodes = [Node([_x, _y]) for (_x, _y) in zip(x, y)]
+    nodes = [Node(SA[_x, _y]) for (_x, _y) in zip(x, y)]
     celltypes = Union{Quad4_t, Tri3_t}[Quad4_t(), Quad4_t(), Tri3_t()]
     # cell->node connectivity indices :
     cell2node = Connectivity([4, 4, 3], [1, 2, 6, 5, 2, 3, 7, 6, 3, 4, 7])
 
     # Prepare boundary nodes
-    bnd_name = "BORDER"
-    tag2name = Dict(1 => bnd_name)
-    tag2nodes = Dict(1 => collect(1:7))
+    bc_nodes = Dict("BORDER" => collect(1:7))
 
-    return Mesh(nodes, celltypes, cell2node; bc_names = tag2name, bc_nodes = tag2nodes)
+    return Mesh(nodes, celltypes, cell2node; bc_nodes)
 end
 
 """
@@ -133,16 +131,10 @@ function line_mesh(n; xmin = 0.0, xmax = 1.0, order = 1, names = ("xmin", "xmax"
         cell2nnodes = 2 * ones(Int, nelts)
 
         # Boundaries
-        bc_names, bc_nodes = one_line_bnd(1, n, names)
+        bc_nodes = one_line_bnd(1, n, names)
 
         # Mesh
-        return Mesh(
-            nodes,
-            celltypes,
-            Connectivity(cell2nnodes, cell2node);
-            bc_names,
-            bc_nodes,
-        )
+        return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
 
         # Quadratic elements
     elseif (order == 2)
@@ -175,16 +167,10 @@ function line_mesh(n; xmin = 0.0, xmax = 1.0, order = 1, names = ("xmin", "xmax"
         cell2nnodes = 3 * ones(Int, nelts)
 
         # Boundaries
-        bc_names, bc_nodes = one_line_bnd(1, n, names)
+        bc_nodes = one_line_bnd(1, n, names)
 
         # Mesh
-        return Mesh(
-            nodes,
-            celltypes,
-            Connectivity(cell2nnodes, cell2node);
-            bc_names,
-            bc_nodes,
-        )
+        return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
 
     else
         throw(
@@ -276,8 +262,9 @@ function _rectangle_quad_mesh(
     nelts = (nx - 1) * (ny - 1)
 
     # Prepare boundary nodes
-    tag2name = Dict(tag => name for (tag, name) in enumerate(bnd_names))
-    tag2nodes = Dict(tag => Int[] for tag in 1:length(bnd_names))
+    names = map(name -> name isa String ? name : String(name), bnd_names)
+    bc_nodes = Dict(name => Int[] for name in names)
+    length(bc_nodes) == length(bnd_names) || throw(ArgumentError("Duplicate boundary name"))
 
     # Nodes
     iglob = 1
@@ -295,10 +282,10 @@ function _rectangle_quad_mesh(
             nodes[(iy - 1) * nx + ix] = Node(coor)
 
             # Boundary conditions
-            (ix == 1) && push!(tag2nodes[1], iglob)
-            (ix == nx) && push!(tag2nodes[2], iglob)
-            (iy == 1) && push!(tag2nodes[3], iglob)
-            (iy == ny) && push!(tag2nodes[4], iglob)
+            (ix == 1) && push!(bc_nodes[names[1]], iglob)
+            (ix == nx) && push!(bc_nodes[names[2]], iglob)
+            (iy == 1) && push!(bc_nodes[names[3]], iglob)
+            (iy == ny) && push!(bc_nodes[names[4]], iglob)
 
             iglob += 1
         end
@@ -322,13 +309,7 @@ function _rectangle_quad_mesh(
     # Number of nodes of each cell : always 4
     cell2nnodes = fill(4, nelts)
 
-    return Mesh(
-        nodes,
-        celltypes,
-        Connectivity(cell2nnodes, cell2node);
-        bc_names = tag2name,
-        bc_nodes = tag2nodes,
-    )
+    return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
 end
 
 # Remark : with a rectangle domain of quadratic elements, we can then apply a mapping on
@@ -366,8 +347,9 @@ function _rectangle_quad_mesh(
     nnodes = nx * ny + (nx - 1) * ny + (ny - 1) * nx + nelts
 
     # Prepare boundary nodes
-    tag2name = Dict(tag => name for (tag, name) in enumerate(bnd_names))
-    tag2nodes = Dict(tag => Int[] for tag in 1:length(bnd_names))
+    names = map(name -> name isa String ? name : String(name), bnd_names)
+    bc_nodes = Dict(name => Int[] for name in names)
+    length(bc_nodes) == length(bnd_names) || throw(ArgumentError("Duplicate boundary name"))
 
     # Nodes
     # we override some nodes multiple times, but it is easier this way
@@ -386,10 +368,10 @@ function _rectangle_quad_mesh(
             nodes[(iy - 1) * (nx + (nx - 1)) + ix] = Node(coor)
 
             # Boundary conditions
-            (ix == 1) && push!(tag2nodes[1], iglob)
-            (ix == nx + (nx - 1)) && push!(tag2nodes[2], iglob)
-            (iy == 1) && push!(tag2nodes[3], iglob)
-            (iy == ny + (ny - 1)) && push!(tag2nodes[4], iglob)
+            (ix == 1) && push!(bc_nodes[names[1]], iglob)
+            (ix == nx + (nx - 1)) && push!(bc_nodes[names[2]], iglob)
+            (iy == 1) && push!(bc_nodes[names[3]], iglob)
+            (iy == ny + (ny - 1)) && push!(bc_nodes[names[4]], iglob)
 
             iglob += 1
         end
@@ -424,13 +406,7 @@ function _rectangle_quad_mesh(
     # Number of nodes of each cell : always 9
     cell2nnodes = fill(9, nelts)
 
-    return Mesh(
-        nodes,
-        celltypes,
-        Connectivity(cell2nnodes, cell2node);
-        bc_names = tag2name,
-        bc_nodes = tag2nodes,
-    )
+    return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
 end
 
 """
@@ -475,8 +451,9 @@ function hexa_mesh(
     Δz = lz / (nz - 1)
 
     # Prepare boundary nodes
-    tag2name = Dict(tag => name for (tag, name) in enumerate(bnd_names))
-    tag2nodes = Dict(tag => Int[] for tag in 1:length(bnd_names))
+    names = map(name -> name isa String ? name : String(name), bnd_names)
+    bc_nodes = Dict(name => Int[] for name in names)
+    length(bc_nodes) == length(bnd_names) || throw(ArgumentError("Duplicate boundary name"))
 
     # Nodes
     iglob = 1
@@ -489,19 +466,19 @@ function hexa_mesh(
 
                 # Boundary conditions
                 if ix == 1
-                    push!(tag2nodes[1], iglob)
+                    push!(bc_nodes[names[1]], iglob)
                 elseif ix == nx
-                    push!(tag2nodes[2], iglob)
+                    push!(bc_nodes[names[2]], iglob)
                 end
                 if iy == 1
-                    push!(tag2nodes[3], iglob)
+                    push!(bc_nodes[names[3]], iglob)
                 elseif iy == ny
-                    push!(tag2nodes[4], iglob)
+                    push!(bc_nodes[names[4]], iglob)
                 end
                 if iz == 1
-                    push!(tag2nodes[5], iglob)
+                    push!(bc_nodes[names[5]], iglob)
                 elseif iz == nz
-                    push!(tag2nodes[6], iglob)
+                    push!(bc_nodes[names[6]], iglob)
                 end
 
                 iglob += 1
@@ -542,35 +519,28 @@ function hexa_mesh(
     # Number of nodes of each cell : always 8
     cell2nnodes = fill(8, nelts)
 
-    return Mesh(
-        nodes,
-        celltypes,
-        Connectivity(cell2nnodes, cell2node);
-        bc_names = tag2name,
-        bc_nodes = tag2nodes,
-    )
+    return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
 end
 
 function one_line_mesh(::Val{1}, xmin, xmax)
     nodes = [Node([xmin]), Node([xmax])]
     celltypes = [Bar2_t()]
     cell2node = Connectivity([2], [1, 2])
-    bc_names, bc_nodes = one_line_bnd()
-    return Mesh(nodes, celltypes, cell2node; bc_names = bc_names, bc_nodes = bc_nodes)
+    bc_nodes = one_line_bnd()
+    return Mesh(nodes, celltypes, cell2node; bc_nodes)
 end
 
 function one_line_mesh(::Val{2}, xmin, xmax)
     nodes = [Node([xmin]), Node([xmax]), Node([(xmin + xmax) / 2])]
     celltypes = [Bar3_t()]
     cell2node = Connectivity([3], [1, 2, 3])
-    bc_names, bc_nodes = one_line_bnd()
-    return Mesh(nodes, celltypes, cell2node; bc_names, bc_nodes)
+    bc_nodes = one_line_bnd()
+    return Mesh(nodes, celltypes, cell2node; bc_nodes)
 end
 
 function one_line_bnd(ileft = 1, iright = 2, names = ("xmin", "xmax"))
-    bc_names = Dict(1 => names[1], 2 => names[2])
-    bc_nodes = Dict(1 => [ileft], 2 => [iright])
-    return bc_names, bc_nodes
+    left, right = map(name -> name isa String ? name : String(name), (names[1], names[2]))
+    return Dict(left => [ileft], right => [iright])
 end
 
 function one_tri_mesh(::Val{1}, xmin, xmax, ymin, ymax)
@@ -601,10 +571,8 @@ function one_quad_mesh(::Val{1}, xmin, xmax, ymin, ymax)
     nodes = [Node([xmin, ymin]), Node([xmax, ymin]), Node([xmax, ymax]), Node([xmin, ymax])]
     celltypes = [Quad4_t()]
     cell2node = Connectivity([4], [1, 2, 3, 4])
-    bc_names =
-        Dict(tag => name for (tag, name) in enumerate(("xmin", "xmax", "ymin", "ymax")))
-    bc_nodes = Dict(1 => [1, 4], 2 => [2, 3], 3 => [1, 2], 4 => [3, 4])
-    return Mesh(nodes, celltypes, cell2node; bc_names, bc_nodes)
+    bc_nodes = Dict("xmin" => [1, 4], "xmax" => [2, 3], "ymin" => [1, 2], "ymax" => [3, 4])
+    return Mesh(nodes, celltypes, cell2node; bc_nodes)
 end
 
 function one_quad_mesh(::Val{2}, xmin, xmax, ymin, ymax)
@@ -664,18 +632,12 @@ function one_tetra_mesh(::Val{1}, xmin, xmax, ymin, ymax, zmin, zmax)
 
     # Prepare boundary nodes
     bnd_names = ("F1", "F2", "F3", "F4")
-    tag2name = Dict(tag => name for (tag, name) in enumerate(bnd_names))
-    tag2nodes = Dict(tag => [faces2nodes(Tetra4_t)[tag]...] for tag in 1:length(bnd_names))
-    tag2bfaces = Dict(tag => [tag] for tag in 1:length(bnd_names))
-
-    return Mesh(
-        nodes,
-        celltypes,
-        cell2node;
-        bc_names = tag2name,
-        bc_nodes = tag2nodes,
-        bc_faces = tag2bfaces,
+    bc_nodes = Dict(
+        name => collect(face_nodes) for
+        (name, face_nodes) in zip(bnd_names, faces2nodes(Tetra4_t))
     )
+
+    return Mesh(nodes, celltypes, cell2node; bc_nodes)
 end
 
 function one_hexa_mesh(::Val{1}, xmin, xmax, ymin, ymax, zmin, zmax)
@@ -773,7 +735,7 @@ function circle_mesh(n; radius = 1.0, order = 1)
     if (order == 1)
         # Nodes
         nodes = [
-            Node(radius * [cos(θ), sin(θ)]) for
+            Node(radius * SA[cos(θ), sin(θ)]) for
             θ in range(0, 2π; length = n + 1)[1:(end - 1)]
         ]
 
@@ -798,7 +760,7 @@ function circle_mesh(n; radius = 1.0, order = 1)
     elseif (order == 2)
         # Nodes
         nodes = [
-            Node(radius * [cos(θ), sin(θ)]) for
+            Node(radius * SA[cos(θ), sin(θ)]) for
             θ in range(0, 2π; length = 2 * n + 1)[1:(end - 1)]
         ]
 
@@ -961,7 +923,7 @@ Transform the input mesh nodes coordinates by applying the given `fun` function 
 Usefull for debugging.
 """
 function transform(mesh::AbstractMesh, fun)
-    new_mesh = _duplicate_mesh(mesh)
+    new_mesh = duplicate_mesh(mesh)
     transform!(new_mesh, fun)
     return new_mesh
 end
@@ -983,29 +945,28 @@ translate(mesh::AbstractMesh, t::AbstractVector) = transform(mesh, x -> x + t)
 translate!(mesh::AbstractMesh, t::AbstractVector) = transform!(mesh, x -> x + t)
 
 """
-    _duplicate_mesh(mesh::AbstractMesh)
+    duplicate_mesh(mesh::AbstractMesh)
 
 Make an exact copy of the input mesh.
 """
-function _duplicate_mesh(mesh::AbstractMesh)
-    if isempty(boundary_names(mesh))
-        bc_names = Dict{Int, String}()
-        bc_nodes = Dict{Int, Vector{Int}}()
-        bc_faces = Dict{Int, Vector{Int}}()
-    else
-        bc_names = Dict(((i => string(a)) for (i, a) in pairs(boundary_names(mesh)))...)
-        bc_nodes = Dict(((i => boundary_nodes(mesh, i)) for (i, a) in pairs(bc_names))...)
-        bc_faces = Dict(((i => boundary_faces(mesh, i)) for (i, a) in pairs(bc_names))...)
-    end
+function duplicate_mesh(mesh::AbstractMesh)
+    names = boundary_names(mesh)
+    bc_nodes = Dict{String, Vector{Int}}(
+        name => collect(boundary_nodes(mesh, i)) for (i, name) in enumerate(names)
+    )
+    bc_faces = Dict{String, Vector{Int}}(
+        name => collect(boundary_faces(mesh, i)) for (i, name) in enumerate(names)
+    )
     Mesh(
         deepcopy(get_nodes(mesh)),
         deepcopy(cells(mesh)),
         deepcopy(connectivities(mesh, :c2n).indices);
-        bc_names = deepcopy(bc_names),
-        bc_nodes = deepcopy(bc_nodes),
-        bc_faces = deepcopy(bc_faces),
+        bc_nodes,
+        bc_faces,
     )
 end
+
+duplicate_mesh(mesh::Mesh) = deepcopy(mesh)
 
 """
     _compute_space_dim(topodim, lx, ly, lz, tol, verbose::Bool)

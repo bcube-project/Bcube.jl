@@ -39,7 +39,8 @@
         #--- Test 3, MeshCellData in face integration
         mesh = rectangle_mesh(2, 2; xmin = 0, xmax = 3, ymin = -1, ymax = 1)
         data = MeshCellData(ones(ncells(mesh)))
-        dΓ = Measure(BoundaryFaceDomain(mesh), 1)
+        # Select the boundaries in the same order as the expected face lengths.
+        dΓ = Measure(BoundaryFaceDomain(mesh, ("ymin", "xmax", "ymax", "xmin")), 1)
         values = nonzeros(Bcube.compute(∫(side_n(data))dΓ))
         @test isapprox_arrays(values, [3.0, 2.0, 3.0, 2.0])
     end
@@ -49,10 +50,9 @@
         celltypes = [Quad4_t()]
         cell2node = Connectivity([4], [1, 2, 3, 4])
         bnd_name = "BORDER"
-        tag2name = Dict(1 => bnd_name)
-        tag2nodes = Dict(1 => collect(1:4))
+        bc_nodes = Dict(bnd_name => collect(1:4))
 
-        mesh = Mesh(nodes, celltypes, cell2node; bc_names = tag2name, bc_nodes = tag2nodes)
+        mesh = Mesh(nodes, celltypes, cell2node; bc_nodes)
 
         f(fnodes) = PhysicalFunction(x -> begin
             norm(x - get_coords(get_nodes(mesh, fnodes[1])))

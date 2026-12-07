@@ -47,8 +47,7 @@ end
 
 function _check_connectivity(minsize, maxsize, offsets, indices)
     if offsets[end] - 1 ≠ length(indices)
-        @show offsets[end] - 1, length(indices)
-        error("Invalid offset range")
+        error("Invalid offset range: expected $(offsets[end] - 1) indices, got $(length(indices))")
     end
     for i in firstindex(offsets):(lastindex(offsets) - 1)
         offsets[i + 1] < offsets[i] ? error("Invalid offset ", i) : nothing

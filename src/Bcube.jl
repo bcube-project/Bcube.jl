@@ -3,6 +3,7 @@ module Bcube
 using Base
 using Base: @propagate_inbounds
 using StaticArrays
+using StaticStrings: PaddedStaticString
 using SparseArrays
 using FEMQuad
 using FastGaussQuadrature
@@ -11,6 +12,7 @@ using LinearAlgebra
 using NearestNeighbors
 
 const MAX_LENGTH_STATICARRAY = (10^6)
+const BOUNDARY_NAME_CAPACITY = 32
 
 include("LazyOperators/LazyOperators.jl")
 using .LazyOperators
@@ -25,9 +27,6 @@ include("utils.jl")
 include("./mesh/transformation.jl")
 export Translation, Rotation
 
-include("./mesh/boundary_condition.jl")
-export BoundaryCondition, PeriodicBCType
-
 include("./mesh/entity.jl")
 export Node, get_coords
 
@@ -37,7 +36,10 @@ include("./mesh/connectivity.jl")
 
 include("./mesh/mesh.jl")
 export ncells,
-    nnodes, boundary_names, nboundaries, boundary_tag, get_nodes, spacedim, topodim
+    nnodes, boundary_names, nboundaries, boundary_index, get_nodes, spacedim, topodim
+
+include("./mesh/boundary_condition.jl")
+export BoundaryCondition, PeriodicBCType
 
 include("./mesh/mesh_generator.jl")
 export basic_mesh,
