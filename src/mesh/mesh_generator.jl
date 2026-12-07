@@ -22,7 +22,7 @@ function basic_mesh(; coef_x = 1.0, coef_y = 1.0)
     # Prepare boundary nodes
     bc_nodes = Dict("BORDER" => collect(1:7))
 
-    return Mesh(nodes, celltypes, cell2node; bc_nodes)
+    return Mesh(nodes, celltypes, cell2node; bc_nodes, buildboundaryfaces = true)
 end
 
 """
@@ -201,7 +201,7 @@ Generate a 2D mesh of a rectangle with `nx` and `ny` vertices in the x and y dir
 julia> mesh = rectangle_mesh(5, 4)
 ```
 """
-function rectangle_mesh(
+@inline function rectangle_mesh(
     nx,
     ny;
     type = :quad,
@@ -309,7 +309,13 @@ function _rectangle_quad_mesh(
     # Number of nodes of each cell : always 4
     cell2nnodes = fill(4, nelts)
 
-    return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
+    return Mesh(
+        nodes,
+        celltypes,
+        Connectivity(cell2nnodes, cell2node);
+        bc_nodes,
+        buildboundaryfaces = true,
+    )
 end
 
 # Remark : with a rectangle domain of quadratic elements, we can then apply a mapping on
@@ -406,7 +412,13 @@ function _rectangle_quad_mesh(
     # Number of nodes of each cell : always 9
     cell2nnodes = fill(9, nelts)
 
-    return Mesh(nodes, celltypes, Connectivity(cell2nnodes, cell2node); bc_nodes)
+    return Mesh(
+        nodes,
+        celltypes,
+        Connectivity(cell2nnodes, cell2node);
+        bc_nodes,
+        buildboundaryfaces = true,
+    )
 end
 
 """
@@ -731,7 +743,7 @@ end
 
 Mesh a circle (in 2D) with `n` nodes on the circumference.
 """
-function circle_mesh(n; radius = 1.0, order = 1)
+@inline function circle_mesh(n; radius = 1.0, order = 1)
     if (order == 1)
         # Nodes
         nodes = [
