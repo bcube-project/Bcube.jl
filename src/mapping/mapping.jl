@@ -281,7 +281,7 @@ function mapping_det_jacobian(::isSurfacic, ctype, cnodes, ξ)
     return abs(det(jac))
 end
 
-function mapping_det_jacobian(::Union{isCurvilinear,isVolumic}, ctype, cnodes, ξ)
+function mapping_det_jacobian(::Union{isCurvilinear, isVolumic}, ctype, cnodes, ξ)
     mapping_det_jacobian(ctype, cnodes, ξ)
 end
 
@@ -335,7 +335,7 @@ function mapping_face(cshape::AbstractShape, side, permutation)
     return MappingFace(mapping(face_shapes(cshape, side), fnodes), nothing)
 end
 
-struct MappingFace{F1,F2}
+struct MappingFace{F1, F2}
     f1::F1
     f2::F2
 end
@@ -358,7 +358,7 @@ function mapping(::Bar2_t, cnodes, ξ)
 end
 
 function mapping_inv(::Bar2_t, cnodes, x)
-    SA[(2*x[1]-cnodes[2].x[1]-cnodes[1].x[1])/(cnodes[2].x[1]-cnodes[1].x[1])]
+    SA[(2 * x[1] - cnodes[2].x[1] - cnodes[1].x[1]) / (cnodes[2].x[1] - cnodes[1].x[1])]
 end
 
 function mapping_jacobian(::Bar2_t, cnodes, ξ)
@@ -376,17 +376,17 @@ mapping_det_jacobian(::Bar2_t, cnodes, ξ) = norm(cnodes[2].x - cnodes[1].x) / 2
 
 function mapping(::Bar3_t, cnodes, ξ)
     ξ .* (ξ .- 1) / 2 .* cnodes[1].x .+ ξ .* (ξ .+ 1) / 2 .* cnodes[2].x .+
-        (1 .- ξ) .* (1 .+ ξ) .* cnodes[3].x
+    (1 .- ξ) .* (1 .+ ξ) .* cnodes[3].x
 end
 
 function mapping_jacobian(::Bar3_t, cnodes, ξ)
     (cnodes[1].x .* (2 .* ξ .- 1) + cnodes[2].x .* (2 .* ξ .+ 1) - cnodes[3].x .* 4 .* ξ) ./
-        2
+    2
 end
 
 function mapping_jacobian_inv(::Bar3_t, cnodes, ξ)
     2.0 /
-        (cnodes[1].x .* (2 .* ξ .- 1) + cnodes[2].x .* (2 .* ξ .+ 1) - cnodes[3].x .* 4 .* ξ)
+    (cnodes[1].x .* (2 .* ξ .- 1) + cnodes[2].x .* (2 .* ξ .+ 1) - cnodes[3].x .* 4 .* ξ)
 end
 
 #---------------- TRIANGLE P1
@@ -406,8 +406,8 @@ function mapping_inv(::Tri3_t, cnodes, x)
     y3 = cnodes[3].x[2]
 
     return SA[
-        (y3-y1)*x[1]+(x1-x3)*x[2]+(x3*y1-x1*y3),
-        (y1-y2)*x[1]+(x2-x1)*x[2]+(x1*y2-x2*y1),
+        (y3 - y1) * x[1] + (x1 - x3) * x[2] + (x3 * y1 - x1 * y3),
+        (y1 - y2) * x[1] + (x2 - x1) * x[2] + (x1 * y2 - x2 * y1),
     ] / (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
 end
 
@@ -460,22 +460,22 @@ mapping(::Square, cnodes, ξ) = mapping(Quad4_t(), cnodes, ξ)
 function mapping(::Quad4_t, cnodes, ξ)
     return (
         (ξ[1] - 1) * (ξ[2] - 1) .* cnodes[1].x - (ξ[1] + 1) * (ξ[2] - 1) .* cnodes[2].x +
-            (ξ[1] + 1) * (ξ[2] + 1) .* cnodes[3].x - (ξ[1] - 1) * (ξ[2] + 1) .* cnodes[4].x
+        (ξ[1] + 1) * (ξ[2] + 1) .* cnodes[3].x - (ξ[1] - 1) * (ξ[2] + 1) .* cnodes[4].x
     ) ./ 4
 end
 
 function mapping_jacobian(::Quad4_t, cnodes, ξ)
     return hcat(
         -cnodes[1].x + cnodes[2].x + cnodes[3].x - cnodes[4].x +
-            ξ[2] .* (cnodes[1].x - cnodes[2].x + cnodes[3].x - cnodes[4].x),
+        ξ[2] .* (cnodes[1].x - cnodes[2].x + cnodes[3].x - cnodes[4].x),
         -cnodes[1].x - cnodes[2].x +
-            cnodes[3].x +
-            cnodes[4].x +
-            ξ[1] .* (cnodes[1].x - cnodes[2].x + cnodes[3].x - cnodes[4].x),
+        cnodes[3].x +
+        cnodes[4].x +
+        ξ[1] .* (cnodes[1].x - cnodes[2].x + cnodes[3].x - cnodes[4].x),
     ) ./ 4
 end
 
-function mapping_jacobian_inv(::Quad4_t, cnodes::AbstractArray{<:Node{2,T}}, ξη) where {T}
+function mapping_jacobian_inv(::Quad4_t, cnodes::AbstractArray{<:Node{2, T}}, ξη) where {T}
     # Alias
     axes(cnodes) == (Base.OneTo(4),) || error("Invalid number of nodes")
     axes(ξη) == (Base.OneTo(2),) || error("Invalid number of coordinates")
@@ -492,13 +492,13 @@ function mapping_jacobian_inv(::Quad4_t, cnodes::AbstractArray{<:Node{2,T}}, ξ�
         (1 - η) * (y2 - y1)+(1 + η) * (y3 - y4) (1 - η) * (x1 - x2)+(1 + η) * (x4 - x3)
     ] ./ (
         ((1 - ξ) * (x4 - x1) + (1 + ξ) * (x3 - x2)) *
-            ((1 - η) * (y2 - y1) + (1 + η) * (y3 - y4)) -
-            ((1 - η) * (x2 - x1) + (1 + η) * (x3 - x4)) *
-            ((1 - ξ) * (y4 - y1) + (1 + ξ) * (y3 - y2))
+        ((1 - η) * (y2 - y1) + (1 + η) * (y3 - y4)) -
+        ((1 - η) * (x2 - x1) + (1 + η) * (x3 - x4)) *
+        ((1 - ξ) * (y4 - y1) + (1 + ξ) * (y3 - y2))
     )
 end
 
-function mapping_det_jacobian(::Quad4_t, cnodes::AbstractArray{<:Node{2,T}}, ξη) where {T}
+function mapping_det_jacobian(::Quad4_t, cnodes::AbstractArray{<:Node{2, T}}, ξη) where {T}
     axes(cnodes) == (Base.OneTo(4),) || error("Invalid number of nodes")
     axes(ξη) == (Base.OneTo(2),) || error("Invalid number of coordinates")
     @inbounds begin
@@ -511,9 +511,9 @@ function mapping_det_jacobian(::Quad4_t, cnodes::AbstractArray{<:Node{2,T}}, ξ�
     end
     return abs(
         -((1 - ξ) * (x4 - x1) + (1 + ξ) * (x3 - x2)) *
-            ((1 - η) * (y2 - y1) + (1 + η) * (y3 - y4)) +
-            ((1 - η) * (x2 - x1) + (1 + η) * (x3 - x4)) *
-            ((1 - ξ) * (y4 - y1) + (1 + ξ) * (y3 - y2)),
+        ((1 - η) * (y2 - y1) + (1 + η) * (y3 - y4)) +
+        ((1 - η) * (x2 - x1) + (1 + η) * (x3 - x4)) *
+        ((1 - ξ) * (y4 - y1) + (1 + ξ) * (y3 - y2)),
     ) / 16.0
 end
 
@@ -532,11 +532,11 @@ function mapping(::Tri6_t, cnodes, ξ)
     # Note that the use of parenthesis is mandatory here otherwise only the first line is returned
     return (
         λ₁ .* cnodes[1].x +
-            λ₂ .* cnodes[2].x +
-            λ₃ .* cnodes[3].x +
-            λ₁₂ .* cnodes[4].x +
-            λ₂₃ .* cnodes[5].x +
-            λ₃₁ .* cnodes[6].x
+        λ₂ .* cnodes[2].x +
+        λ₃ .* cnodes[3].x +
+        λ₁₂ .* cnodes[4].x +
+        λ₂₃ .* cnodes[5].x +
+        λ₃₁ .* cnodes[6].x
     )
 end
 
@@ -558,14 +558,14 @@ function mapping(::Quad9_t, cnodes, ξ)
     # Note that the use of parenthesis is mandatory here otherwise only the first line is returned
     return (
         λ₁ .* cnodes[1].x +
-            λ₂ .* cnodes[2].x +
-            λ₃ .* cnodes[3].x +
-            λ₄ .* cnodes[4].x +
-            λ₁₂ .* cnodes[5].x +
-            λ₂₃ .* cnodes[6].x +
-            λ₃₄ .* cnodes[7].x +
-            λ₄₁ .* cnodes[8].x +
-            λ₁₂₃₄ .* cnodes[9].x
+        λ₂ .* cnodes[2].x +
+        λ₃ .* cnodes[3].x +
+        λ₄ .* cnodes[4].x +
+        λ₁₂ .* cnodes[5].x +
+        λ₂₃ .* cnodes[6].x +
+        λ₃₄ .* cnodes[7].x +
+        λ₄₁ .* cnodes[8].x +
+        λ₁₂₃₄ .* cnodes[9].x
     )
 end
 
@@ -596,7 +596,7 @@ function __ordered_lagrange_shape_fns(::Type{Bcube.Quad16_t})
     expr_λs = [
         :(
             $(_lagrange_poly(I_to_ij[k, 1], _ξ, refCoords)) *
-                $(_lagrange_poly(I_to_ij[k, 2], _η, refCoords))
+            $(_lagrange_poly(I_to_ij[k, 2], _η, refCoords))
         ) for k in 1:16
     ]
     return :(SA[$(expr_λs...)])
@@ -621,20 +621,20 @@ function mapping(::Hexa8_t, cnodes, ξηζ)
     ζ = ξηζ[3]
     return (
         (1 - ξ) * (1 - η) * (1 - ζ) .* cnodes[1].x  # = (1 - x) * (1 - y) * (1 - z) / 8
-            +
-            (1 + ξ) * (1 - η) * (1 - ζ) .* cnodes[2].x  # = (1 + x) * (1 - y) * (1 - z) / 8
-            +
-            (1 + ξ) * (1 + η) * (1 - ζ) .* cnodes[3].x  # = (1 + x) * (1 + y) * (1 - z) / 8
-            +
-            (1 - ξ) * (1 + η) * (1 - ζ) .* cnodes[4].x  # = (1 - x) * (1 + y) * (1 - z) / 8
-            +
-            (1 - ξ) * (1 - η) * (1 + ζ) .* cnodes[5].x  # = (1 - x) * (1 - y) * (1 + z) / 8
-            +
-            (1 + ξ) * (1 - η) * (1 + ζ) .* cnodes[6].x  # = (1 + x) * (1 - y) * (1 + z) / 8
-            +
-            (1 + ξ) * (1 + η) * (1 + ζ) .* cnodes[7].x  # = (1 + x) * (1 + y) * (1 + z) / 8
-            +
-            (1 - ξ) * (1 + η) * (1 + ζ) .* cnodes[8].x  # = (1 - x) * (1 + y) * (1 + z) / 8
+        +
+        (1 + ξ) * (1 - η) * (1 - ζ) .* cnodes[2].x  # = (1 + x) * (1 - y) * (1 - z) / 8
+        +
+        (1 + ξ) * (1 + η) * (1 - ζ) .* cnodes[3].x  # = (1 + x) * (1 + y) * (1 - z) / 8
+        +
+        (1 - ξ) * (1 + η) * (1 - ζ) .* cnodes[4].x  # = (1 - x) * (1 + y) * (1 - z) / 8
+        +
+        (1 - ξ) * (1 - η) * (1 + ζ) .* cnodes[5].x  # = (1 - x) * (1 - y) * (1 + z) / 8
+        +
+        (1 + ξ) * (1 - η) * (1 + ζ) .* cnodes[6].x  # = (1 + x) * (1 - y) * (1 + z) / 8
+        +
+        (1 + ξ) * (1 + η) * (1 + ζ) .* cnodes[7].x  # = (1 + x) * (1 + y) * (1 + z) / 8
+        +
+        (1 - ξ) * (1 + η) * (1 + ζ) .* cnodes[8].x  # = (1 - x) * (1 + y) * (1 + z) / 8
     ) ./ 8
 end
 
@@ -652,11 +652,11 @@ function mapping_jacobian(::Hexa8_t, cnodes, ξηζ)
     M8 = cnodes[8].x
     return hcat(
         ((M2 - M1) * (1 - η) + (M3 - M4) * (1 + η)) * (1 - ζ) +
-            ((M6 - M5) * (1 - η) + (M7 - M8) * (1 + η)) * (1 + ζ),
+        ((M6 - M5) * (1 - η) + (M7 - M8) * (1 + η)) * (1 + ζ),
         ((M4 - M1) * (1 - ξ) + (M3 - M2) * (1 + ξ)) * (1 - ζ) +
-            ((M8 - M5) * (1 - ξ) + (M7 - M6) * (1 + ξ)) * (1 + ζ),
+        ((M8 - M5) * (1 - ξ) + (M7 - M6) * (1 + ξ)) * (1 + ζ),
         ((M5 - M1) * (1 - ξ) + (M6 - M2) * (1 + ξ)) * (1 - η) +
-            ((M8 - M4) * (1 - ξ) + (M7 - M3) * (1 + ξ)) * (1 + η),
+        ((M8 - M4) * (1 - ξ) + (M7 - M3) * (1 + ξ)) * (1 + η),
     ) ./ 8.0
 end
 
@@ -667,32 +667,32 @@ function mapping(::Hexa27_t, cnodes, ξηζ)
     ζ = ξηζ[3]
     return (
         ξ * η * ζ * (ξ - 1) * (η - 1) * (ζ - 1) / 8.0 .* cnodes[1].x +
-            ξ * η * ζ * (ξ + 1) * (η - 1) * (ζ - 1) / 8.0 .* cnodes[2].x +
-            ξ * η * ζ * (ξ + 1) * (η + 1) * (ζ - 1) / 8.0 .* cnodes[3].x +
-            ξ * η * ζ * (ξ - 1) * (η + 1) * (ζ - 1) / 8.0 .* cnodes[4].x +
-            ξ * η * ζ * (ξ - 1) * (η - 1) * (ζ + 1) / 8.0 .* cnodes[5].x +
-            ξ * η * ζ * (ξ + 1) * (η - 1) * (ζ + 1) / 8.0 .* cnodes[6].x +
-            ξ * η * ζ * (ξ + 1) * (η + 1) * (ζ + 1) / 8.0 .* cnodes[7].x +
-            ξ * η * ζ * (ξ - 1) * (η + 1) * (ζ + 1) / 8.0 .* cnodes[8].x +
-            -η * ζ * (ξ^2 - 1) * (η - 1) * (ζ - 1) / 4.0 .* cnodes[9].x +
-            -ξ * ζ * (ξ + 1) * (η^2 - 1) * (ζ - 1) / 4.0 .* cnodes[10].x +
-            -η * ζ * (ξ^2 - 1) * (η + 1) * (ζ - 1) / 4.0 .* cnodes[11].x +
-            -ξ * ζ * (ξ - 1) * (η^2 - 1) * (ζ - 1) / 4.0 .* cnodes[12].x +
-            -ξ * η * (ξ - 1) * (η - 1) * (ζ^2 - 1) / 4.0 .* cnodes[13].x +
-            -ξ * η * (ξ + 1) * (η - 1) * (ζ^2 - 1) / 4.0 .* cnodes[14].x +
-            -ξ * η * (ξ + 1) * (η + 1) * (ζ^2 - 1) / 4.0 .* cnodes[15].x +
-            -ξ * η * (ξ - 1) * (η + 1) * (ζ^2 - 1) / 4.0 .* cnodes[16].x +
-            -η * ζ * (ξ^2 - 1) * (η - 1) * (ζ + 1) / 4.0 .* cnodes[17].x +
-            -ξ * ζ * (ξ + 1) * (η^2 - 1) * (ζ + 1) / 4.0 .* cnodes[18].x +
-            -η * ζ * (ξ^2 - 1) * (η + 1) * (ζ + 1) / 4.0 .* cnodes[19].x +
-            -ξ * ζ * (ξ - 1) * (η^2 - 1) * (ζ + 1) / 4.0 .* cnodes[20].x +
-            ζ * (ξ^2 - 1) * (η^2 - 1) * (ζ - 1) / 2.0 .* cnodes[21].x +
-            η * (ξ^2 - 1) * (η - 1) * (ζ^2 - 1) / 2.0 .* cnodes[22].x +
-            ξ * (ξ + 1) * (η^2 - 1) * (ζ^2 - 1) / 2.0 .* cnodes[23].x +
-            η * (ξ^2 - 1) * (η + 1) * (ζ^2 - 1) / 2.0 .* cnodes[24].x +
-            ξ * (ξ - 1) * (η^2 - 1) * (ζ^2 - 1) / 2.0 .* cnodes[25].x +
-            ζ * (ξ^2 - 1) * (η^2 - 1) * (ζ + 1) / 2.0 .* cnodes[26].x +
-            -(ξ^2 - 1) * (η^2 - 1) * (ζ^2 - 1) .* cnodes[27].x
+        ξ * η * ζ * (ξ + 1) * (η - 1) * (ζ - 1) / 8.0 .* cnodes[2].x +
+        ξ * η * ζ * (ξ + 1) * (η + 1) * (ζ - 1) / 8.0 .* cnodes[3].x +
+        ξ * η * ζ * (ξ - 1) * (η + 1) * (ζ - 1) / 8.0 .* cnodes[4].x +
+        ξ * η * ζ * (ξ - 1) * (η - 1) * (ζ + 1) / 8.0 .* cnodes[5].x +
+        ξ * η * ζ * (ξ + 1) * (η - 1) * (ζ + 1) / 8.0 .* cnodes[6].x +
+        ξ * η * ζ * (ξ + 1) * (η + 1) * (ζ + 1) / 8.0 .* cnodes[7].x +
+        ξ * η * ζ * (ξ - 1) * (η + 1) * (ζ + 1) / 8.0 .* cnodes[8].x +
+        -η * ζ * (ξ^2 - 1) * (η - 1) * (ζ - 1) / 4.0 .* cnodes[9].x +
+        -ξ * ζ * (ξ + 1) * (η^2 - 1) * (ζ - 1) / 4.0 .* cnodes[10].x +
+        -η * ζ * (ξ^2 - 1) * (η + 1) * (ζ - 1) / 4.0 .* cnodes[11].x +
+        -ξ * ζ * (ξ - 1) * (η^2 - 1) * (ζ - 1) / 4.0 .* cnodes[12].x +
+        -ξ * η * (ξ - 1) * (η - 1) * (ζ^2 - 1) / 4.0 .* cnodes[13].x +
+        -ξ * η * (ξ + 1) * (η - 1) * (ζ^2 - 1) / 4.0 .* cnodes[14].x +
+        -ξ * η * (ξ + 1) * (η + 1) * (ζ^2 - 1) / 4.0 .* cnodes[15].x +
+        -ξ * η * (ξ - 1) * (η + 1) * (ζ^2 - 1) / 4.0 .* cnodes[16].x +
+        -η * ζ * (ξ^2 - 1) * (η - 1) * (ζ + 1) / 4.0 .* cnodes[17].x +
+        -ξ * ζ * (ξ + 1) * (η^2 - 1) * (ζ + 1) / 4.0 .* cnodes[18].x +
+        -η * ζ * (ξ^2 - 1) * (η + 1) * (ζ + 1) / 4.0 .* cnodes[19].x +
+        -ξ * ζ * (ξ - 1) * (η^2 - 1) * (ζ + 1) / 4.0 .* cnodes[20].x +
+        ζ * (ξ^2 - 1) * (η^2 - 1) * (ζ - 1) / 2.0 .* cnodes[21].x +
+        η * (ξ^2 - 1) * (η - 1) * (ζ^2 - 1) / 2.0 .* cnodes[22].x +
+        ξ * (ξ + 1) * (η^2 - 1) * (ζ^2 - 1) / 2.0 .* cnodes[23].x +
+        η * (ξ^2 - 1) * (η + 1) * (ζ^2 - 1) / 2.0 .* cnodes[24].x +
+        ξ * (ξ - 1) * (η^2 - 1) * (ζ^2 - 1) / 2.0 .* cnodes[25].x +
+        ζ * (ξ^2 - 1) * (η^2 - 1) * (ζ + 1) / 2.0 .* cnodes[26].x +
+        -(ξ^2 - 1) * (η^2 - 1) * (ζ^2 - 1) .* cnodes[27].x
     )
 end
 
@@ -700,9 +700,9 @@ end
 
 function mapping(::Tetra4_t, cnodes, ξηζ)
     return (1 - ξηζ[1] - ξηζ[2] - ξηζ[3]) .* cnodes[1].x +
-        ξηζ[1] .* cnodes[2].x +
-        ξηζ[2] .* cnodes[3].x +
-        ξηζ[3] .* cnodes[4].x
+           ξηζ[1] .* cnodes[2].x +
+           ξηζ[2] .* cnodes[3].x +
+           ξηζ[3] .* cnodes[4].x
 end
 
 function mapping_inv(::Tetra4_t, cnodes, x)
@@ -715,8 +715,8 @@ function mapping_inv(::Tetra4_t, cnodes, x)
 
     denom =
         (-A1 + B1) * ((-A2 + C2) * (-A3 + D3) - (-A2 + D2) * (-A3 + C3)) +
-            (A1 - C1) * (-(-A2 + D2) * (-A3 + B3) + (-A2 + B2) * (-A3 + D3)) +
-            (-A1 + D1) * (-(-A2 + C2) * (-A3 + B3) + (-A2 + B2) * (-A3 + C3))
+        (A1 - C1) * (-(-A2 + D2) * (-A3 + B3) + (-A2 + B2) * (-A3 + D3)) +
+        (-A1 + D1) * (-(-A2 + C2) * (-A3 + B3) + (-A2 + B2) * (-A3 + C3))
     Mat =
         @SMatrix[
             ((-A2 + C2) * (-A3 + D3)-(-A2 + D2) * (-A3 + C3)) ((-A1 + D1) * (-A3 + C3)-(-A1 + C1) * (-A3 + D3)) (-(-A1 + D1) * (-A2 + C2)+(-A1 + C1) * (-A2 + D2))
@@ -736,11 +736,11 @@ function mapping(::Penta6_t, cnodes, ξηζ)
     ζ = ξηζ[3]
     return (
         (1 - ξ - η) * (1 - ζ) .* cnodes[1].x +
-            ξ * (1 - ζ) .* cnodes[2].x +
-            η * (1 - ζ) .* cnodes[3].x +
-            (1 - ξ - η) * (1 + ζ) .* cnodes[4].x +
-            ξ * (1 + ζ) .* cnodes[5].x +
-            η * (1 + ζ) .* cnodes[6].x
+        ξ * (1 - ζ) .* cnodes[2].x +
+        η * (1 - ζ) .* cnodes[3].x +
+        (1 - ξ - η) * (1 + ζ) .* cnodes[4].x +
+        ξ * (1 + ζ) .* cnodes[5].x +
+        η * (1 + ζ) .* cnodes[6].x
     ) ./ 2.0
 end
 
@@ -774,10 +774,10 @@ function mapping(::Pyra5_t, cnodes, ξηζ)
     ε = eps()
     return (
         (1 - ξ - ζ) * (1 - η - ζ) / (4 * (1 + ε - ζ)) * cnodes[1].x +
-            (1 + ξ - ζ) * (1 - η - ζ) / (4 * (1 + ε - ζ)) * cnodes[2].x +
-            (1 + ξ - ζ) * (1 + η - ζ) / (4 * (1 + ε - ζ)) * cnodes[3].x +
-            (1 - ξ - ζ) * (1 + η - ζ) / (4 * (1 + ε - ζ)) * cnodes[4].x +
-            ζ * cnodes[5].x
+        (1 + ξ - ζ) * (1 - η - ζ) / (4 * (1 + ε - ζ)) * cnodes[2].x +
+        (1 + ξ - ζ) * (1 + η - ζ) / (4 * (1 + ε - ζ)) * cnodes[3].x +
+        (1 - ξ - ζ) * (1 + η - ζ) / (4 * (1 + ε - ζ)) * cnodes[4].x +
+        ζ * cnodes[5].x
     )
 end
 
@@ -868,49 +868,20 @@ the curve direction vector, u, is J/||J||. Then n = [-u.y, u.x].
 """
 function cell_normal(
     ctype::AbstractEntityType{1},
-    cnodes::AbstractArray{Node{2,T},N},
+    cnodes::AbstractArray{Node{2, T}, N},
     ξ,
-) where {T,N}
+) where {T, N}
     Jref = mapping_jacobian(ctype, cnodes, ξ)
     return normalize(SA[-Jref[2], Jref[1]])
 end
 
 function cell_normal(
     ctype::AbstractEntityType{2},
-    cnodes::AbstractArray{Node{3,T},N},
+    cnodes::AbstractArray{Node{3, T}, N},
     ξ,
-) where {T,N}
+) where {T, N}
     J = mapping_jacobian(ctype, cnodes, ξ)
     return normalize(J[:, 1] × J[:, 2])
-end
-
-"""
-    cell_hessian(ctype::AbstractEntityType, cnodes, ξ)
-
-Computes ∇(ν) where ν is the cell normal. In other words, the Weingarten matrix.
-"""
-function cell_hessian(
-    ctype::AbstractEntityType{1},
-    cnodes::AbstractArray{Node{2,T},N},
-    ξ,
-) where {T,N}
-    ν(η) = cell_normal(ctype, cnodes, η)
-    ∂ν∂ξ = ForwardDiff.jacobian(ν, ξ)
-    t = mapping_jacobian(ctype, cnodes, ξ) # tangent vector
-    ℋ = - ∂ν∂ξ*transpose(t) ./ (t ⋅ t)
-    return ℋ
-end
-
-function cell_hessian(
-    ctype::AbstractEntityType{2},
-    cnodes::AbstractArray{Node{3,T},N},
-    ξ,
-) where {T,N}
-    ν(η) = cell_normal(ctype, cnodes, η)
-    ∂ν∂ξ = ForwardDiff.jacobian(ν, ξ)
-    J = mapping_jacobian(ctype, cnodes, ξ)
-    ℋ = ∂ν∂ξ*inv(J*transpose(J))*transpose(J)
-    return ℋ
 end
 
 """
