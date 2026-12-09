@@ -1,6 +1,6 @@
 # Plan JuliaC pour Bcube et BcubeAccelerated
 
-Les deux dépôts avancent sur `dev/juliac-trimming-mesh`, branche créée depuis leurs `main` respectifs. Le prochain jalon est la construction des espaces finis. La branche `dev/juliac-trimming` reste la référence historique pour les exemples complets et les premiers diagnostics. Son plan se lit avec `git show dev/juliac-trimming:PLAN_JULIAC_CPU_GPU.md`.
+Les deux dépôts avancent sur `dev/juliac-trimming-mesh`, branche créée depuis leurs `main` respectifs. La branche `dev/juliac-trimming` reste la référence historique pour les exemples complets et les premiers diagnostics. Son plan se lit avec `git show dev/juliac-trimming:PLAN_JULIAC_CPU_GPU.md`.
 
 Les validations utilisent Julia 1.13.3 et `JULIA_NUM_PRECOMPILE_TASKS=1`. Exécuter les suites Julia, les compilations JuliaC et les essais PTX en série. Utiliser `/home/dev/.julia/bin/juliac --trim=safe` pour les exécutables CPU. Les exemples GPU s'exécutent avec Julia classique. Chercher des changements ciblés, conserver les contrats existants quand c'est possible et documenter les nouvelles fonctions.
 
@@ -20,12 +20,16 @@ Les validations utilisent Julia 1.13.3 et `JULIA_NUM_PRECOMPILE_TASKS=1`. Exécu
 
 Les sondes et diagnostics de ce jalon sont sous `/tmp/bcube-domains-work.MtnEMt` si le workspace les conserve. Lire `DomainConstruction/src/DomainConstruction.jl`, `try.sh`, `final-compile.log`, `unit-domains.log` et `linear-transport-emulation.log`. Le diagnostic JuliaC avec un rectangle de type concret se trouve dans `/tmp/bcube-domain-check.GsN20k/ConcreteRectangleDomains-compile.log`.
 
-## 3. Prochain jalon construction de FESpace et données de Dirichlet
+## 3. Construction de FESpace et données de Dirichlet réalisée
 
-- Sur la base des deux commits du jalon domaines, isoler la construction de `TrialFESpace` et `TestFESpace` à partir des débuts de LinearTransport et Helmholtz sur `dev/juliac-trimming`. Tester en Julia classique puis avec JuliaC `--trim=safe`. Vérifier les espaces avec et sans données Dirichlet. Les cas historiques à reprendre couvrent deux constantes et un mélange d'une constante et d'une fonction du temps.
-- Prévoir des `BoundaryName` pour les noms dans les espaces. Vérifier l'association entre chaque nom et sa valeur et conserver les accès existants dans la mesure du possible. Reproduire sur la branche actuelle le premier diagnostic de la construction hétérogène avant de choisir une correction. Le rejet de `Dict{String,Any}` lors d'une conversion en tuple appartient au premier jet.
-- Vérifier l'adaptation des espaces séparément sous Julia classique, notamment le chemin sans Dirichlet qui échoue aujourd'hui au transfert du vecteur vide de symboles sous JLArrays. Pour les données fonctionnelles, vérifier aussi ce qui se passe avec une fermeture qui capture des données.
-- L'assemblage est un jalon ultérieur. Les routines `apply_dirichlet_*` restent hors périmètre.
+- Bcube `3096dce` et BcubeAccelerated `8c54227` fournissent les adaptations de construction. Les noms de frontière des espaces utilisent `BoundaryName`.
+- La sonde [FESpaceCheck](experiment/juliac/FESpaceCheck) isole la construction de `TrialFESpace` et `TestFESpace`. LinearTransport utilise des espaces discontinus de degré zéro sans données de Dirichlet. Helmholtz teste deux constantes puis une constante et une fonction du temps qui capture une amplitude, avec vérification de leur association aux noms de frontière. Le cas de chaleur construit des espaces Lagrange continus de degré un sur `basic_mesh()`, avec sept degrés de liberté et deux degrés partagés à l'interface quadrangle-triangle.
+- Julia 1.13.3 et l'exécutable JuliaC `--trim=safe` valident les trois cas. Dans la sonde, le constructeur vararg de `Dict{String,Any}` produisait un appel non résolu à `setindex!` sous JuliaC. Chaque entrée est insérée séparément, ce qui garde son type concret visible au point d'insertion.
+- Les données de Dirichlet sont testées sur CPU. JLArrays a validé l'adaptation des deux espaces de LinearTransport sans données de Dirichlet, y compris les tableaux de numérotation des degrés de liberté et le vecteur vide de `BoundaryName`. L'application des conditions et l'assemblage relèvent du jalon suivant.
+
+Depuis la racine du dépôt, initialiser le projet avec `julia --project=experiment/juliac/FESpaceCheck -e 'using Pkg; Pkg.instantiate()'` puis lancer `julia --project=experiment/juliac/FESpaceCheck -m FESpaceCheck West East 6.0`.
+Pour JuliaC, lancer `juliac --trim=safe --output-exe fespace-check --bundle bundle /chemin/vers/Bcube.jl/experiment/juliac/FESpaceCheck` depuis un répertoire de travail temporaire, puis `JULIA_DEPOT_PATH="$PWD/bundle/share/julia" bundle/bin/fespace-check West East 6.0`.
+Pour l'adaptation, lancer `julia --project=/chemin/vers/environnement ../BcubeAccelerated.jl/test/check_fespace_adaptation.jl` avec un environnement qui référence les deux dépôts locaux et contient `Adapt` et `JLArrays`.
 
 ## 4. Jalon ultérieur assemblage et exécution accélérée
 
