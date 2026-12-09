@@ -338,17 +338,28 @@ function Mesh{D, S}(
     )
 end
 
-function Mesh(nodes, celltypes, cell2nodes; bc_names = nothing, kwargs...)
-    # Julia dispatches methods on positional arguments, so forward the legacy
-    # keyword as a positional argument to select the constructor.
-    return Mesh(nodes, celltypes, cell2nodes, bc_names; kwargs...)
-end
-
 function Mesh(
     nodes,
+    celltypes::AbstractVector{<:AbstractEntityType},
+    cell2nodes::AbstractConnectivity;
+    bc_names = nothing,
+    kwargs...,
+)
+    if isnothing(bc_names)
+        return build_mesh(nodes, celltypes, cell2nodes; kwargs...)
+    end
+    return build_mesh_from_legacy_boundaries(nodes, celltypes, cell2nodes, bc_names; kwargs...)
+end
+
+"""
+    build_mesh(nodes, celltypes, cell2nodes; kwargs...)
+
+Build a mesh from its cells and connectivity, with boundary groups keyed by name.
+"""
+function build_mesh(
+    nodes,
     celltypes::E,
-    cell2nodes::C,
-    ::Nothing;
+    cell2nodes::C;
     buildfaces::Bool = true,
     buildboundaryfaces::Bool = false,
     bc_nodes::Dict{String, Vector{Int}} = Dict{String, Vector{Int}}(),
@@ -388,7 +399,12 @@ function Mesh(
     )
 end
 
-function Mesh(
+"""
+    build_mesh_from_legacy_boundaries(nodes, celltypes, cell2nodes, bc_names; kwargs...)
+
+Convert integer-keyed boundary groups using `bc_names` and build the mesh.
+"""
+function build_mesh_from_legacy_boundaries(
     nodes,
     celltypes::AbstractVector{<:AbstractEntityType},
     cell2nodes::AbstractConnectivity,
@@ -422,7 +438,7 @@ function Mesh(
             faces_by_name[name] = get(bc_faces, identifier, Int[])
         end
     end
-    return Mesh(
+    return build_mesh(
         nodes,
         celltypes,
         cell2nodes;
