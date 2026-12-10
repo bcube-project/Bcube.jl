@@ -178,7 +178,7 @@ function line_mesh(n; xmin = 0.0, xmax = 1.0, order = 1, names = ("xmin", "xmax"
         cell2nnodes = 3 * ones(Int, nelts)
 
         # Boundaries
-        bc_names, bc_nodes = one_line_bnd(1, n, names)
+        bc_names, bc_nodes = one_line_bnd(1, length(nodes), names)
 
         # Mesh
         return Mesh(
