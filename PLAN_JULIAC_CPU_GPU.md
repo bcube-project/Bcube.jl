@@ -4,7 +4,7 @@ Les deux dépôts avancent sur `dev/juliac-trimming-mesh`, branche créée depui
 
 Les validations utilisent Julia 1.13.3 et `JULIA_NUM_PRECOMPILE_TASKS=1`. Exécuter les suites Julia, les compilations JuliaC et les essais PTX en série. Utiliser `/home/dev/.julia/bin/juliac --trim=safe` pour les exécutables CPU. Les exemples GPU s'exécutent avec Julia classique. Chercher des changements ciblés, conserver les contrats existants quand c'est possible et documenter les nouvelles fonctions.
 
-Le périmètre de compilation couvre les parcours de calcul en mémoire. Les entrées-sorties de BcubeGmsh, BcubeCGNS et BcubeVTK sont hors périmètre. La seule vérification GPU demandée est la compilation des noyaux de `test/linear_transport_gpu.jl` dans BcubeAccelerated. La validation de Dirichlet se fait sur CPU.
+Le périmètre de compilation couvre les parcours de calcul en mémoire. Les entrées-sorties de BcubeGmsh, BcubeCGNS et BcubeVTK sont hors périmètre. Le contrôle GPU porte sur la compilation des noyaux de `test/linear_transport_gpu.jl` dans BcubeAccelerated. La validation de Dirichlet se fait sur CPU.
 
 ## 1. Construction des maillages réalisée
 
@@ -55,17 +55,50 @@ Dans les trois diagnostics initiaux, JuliaC voit un paramètre de maillage abstr
 - Après ajout des règles `Adapt` pour `LazyOperator`, `LazyWrap`, `Side⁻` et `Side⁺`, le flux intérieur compile en PTX et son vecteur non nul concorde avec le résultat CPU en émulation JLArrays. Les journaux avant et après correction sont dans `ptx/transport.log` et `ptx/adapted/transport.log` sous le répertoire des sondes. La validation matérielle et la comparaison numérique de la masse accélérée restent ouvertes.
 - Sur les sources finales des deux dépôts, la sonde séparée `test/check_transport_assembly.jl` de BcubeAccelerated compare les 49 degrés de liberté après six pas. Le volume et les flux intérieur, entrant et sortant sont assemblés sur le chemin accéléré avec une diagonale de masse calculée sur CPU. JLArrays reproduit la solution CPU et le banc valide six spécialisations PTX sur 42 lancements. Les spécialisations observées lors de l'essai séparé de la masse compilent jusqu'à la réduction que le banc ne sait pas émuler. Le journal est `/tmp/bcube-assembly-final/ptx/run.log`.
 
-## 5. Helmholtz avec Dirichlet validé sur CPU, contrôle GPU ouvert
+## 5. Helmholtz avec Dirichlet validé sur CPU, contrôle CUDA hors ligne
 
 - `HelmholtzApp` applique Dirichlet après l'assemblage. Le cas par défaut impose une condition homogène sur un bord. L'option `--nonhomogeneous` impose une constante sur un bord et une fonction de la position et du temps sur l'autre.
 - Sur un rectangle de 16 degrés de liberté, les 512 coefficients des matrices concordent exactement dans chaque cas. Les 16 valeurs du second membre non homogène concordent également à `t = 0.5`. La modification des lignes alloue la matrice de travail avec `similar` et appelle `transpose!` à l'aller et au retour. Pour les matrices creuses CSC, Julia sélectionne sa méthode spécialisée et évite l'appel à `halfperm!` avec une fonction de type abstrait. Les journaux sont dans `/tmp/bcube-dirichlet.grK2BX/universal`.
 - La [sonde spectrale](experiment/juliac/HelmholtzApp/spectrum.jl) résout le problème généralisé sur les degrés de liberté libres du cas homogène. Elle compile avec JuliaC `--trim=safe`. Les douze valeurs propres sont identiques à la référence Julia classique.
 - Les huit assertions de `test/assembler/test_dirichlet.jl` passent sous Julia classique, y compris les comparaisons de la structure creuse.
 - Un contrôle ciblé compare la modification des lignes sur une matrice creuse CSC, une matrice dense et une vue dense. Les trois résultats coïncident et conservent les contributions des colonnes associées aux degrés de liberté imposés dans les lignes libres.
-- La compilation des noyaux de `test/linear_transport_gpu.jl` avec Julia classique et le compilateur CUDA reste à vérifier en isolant le parcours de calcul des entrées-sorties. Le résultat de la sonde PTX du jalon 4 concerne un parcours distinct.
+- Le contrôle hors ligne de `test/linear_transport_gpu.jl` réutilise ses formes et son chemin d'assemblage au degré 1, sur 25 × 25 nœuds pendant deux pas. Sous Julia 1.13.3, CUDACore compile les 26 spécialisations capturées sur 59 lancements pour `sm_80`, PTX 7.0. Cela couvre la masse, le volume, les flux intérieur, entrant et sortant, et les mises à jour. Le banc utilise JLArrays pour préparer les arguments et des opérations hôte pour la recherche d'indices, la construction creuse et la résolution de masse. La bibliothèque CUDA et le lancement sur matériel restent à vérifier. Le script temporaire et son journal sont dans `/tmp/bcube-covo-validation/transport-ptx/run.jl` et `run5.log`. La sonde PTX du jalon 4 couvre un autre parcours.
 
-## 6. COVO sur CPU avec JuliaC
+## 6. COVO validé sur CPU avec JuliaC
 
-- Prochaine tâche CPU. Reprendre le [tutoriel COVO](https://github.com/bcube-project/BcubeTutorials.jl/blob/main/src/covo/covo.jl) en conservant son parcours de calcul. Le contrôle CUDA de LinearTransport est suivi séparément.
-- Construire le maillage avec `Bcube.rectangle_mesh` à la place du chargement par BcubeGmsh. Retirer l'export VTK et les dépendances d'entrées-sorties de cette variante.
-- Exécuter la variante sous Julia classique, puis compiler et exécuter avec JuliaC `--trim=safe`. Comparer les résultats numériques en mémoire.
+Bcube `a854a91`. Le contrôle CUDA du jalon 5 utilise BcubeAccelerated `91cf636`.
+
+- [CovoApp](experiment/juliac/CovoApp) reprend le [tutoriel COVO](https://github.com/bcube-project/BcubeTutorials.jl/blob/main/src/covo/covo.jl). Le rectangle est construit en mémoire avec `Bcube.rectangle_mesh`. La projection L², la masse, les flux de volume et de faces avec les deux périodicités et le pas Euler explicite sont conservés. Une LU creuse explicite résout les systèmes de masse.
+- Les domaines périodiques regroupent les types de faces dans des vecteurs typés. L'assemblage bilinéaire multifield conserve les types et les indices des composantes pendant le parcours des couples essai-test.
+- Julia 1.13.3 et JuliaC `--trim=safe` donnent exactement les mêmes coefficients et le même temps final. Le cas réduit couvre 1 280 coefficients après 10 pas sur 9 × 9 nœuds. Le cas complet couvre 20 480 coefficients après 3 072 pas sur 33 × 33 nœuds, à `t = 0.00057590512076643996`. Le [comparateur](experiment/juliac/CovoApp/compare.py) reçoit les valeurs par pipe et les compare en mémoire. Les [commandes de reproduction](experiment/juliac/README.md#covo) utilisent le cas complet par défaut.
+- Les 136 assertions ciblées des suites `domain`, `FESpace` et `FEFunction` passent sous Julia 1.13.3.
+
+## 7. Contrôle du trimming dans GitHub Actions
+
+Ajouter dans Bcube un workflow CPU pour les pull requests et les pushes sur la
+branche principale. Utiliser Julia 1.13.3 et une version fixée de JuliaC.
+Exécuter chaque cas sous Julia classique, le compiler avec `--trim=safe`, puis
+exécuter le binaire et comparer ses résultats à la référence Julia. Les
+validations restent en série avec `JULIA_NUM_PRECOMPILE_TASKS=1`. Une erreur de
+compilation, d'exécution ou de comparaison fait échouer le contrôle.
+
+Construire une petite suite dans `test/` par niveaux de complexité. Réutiliser
+les mêmes petits maillages et espaces entre niveaux. Garder un seul cas
+d'assemblage par cas de référence.
+
+| Niveau | Couverture |
+| --- | --- |
+| Maillage | Construire un rectangle quadrangulaire et vérifier ses connectivités et ses groupes de frontière. |
+| Maillage et domaines | Sur le rectangle homogène et sur `basic_mesh()` avec triangles et quadrangles, construire les domaines de cellules, de faces intérieures et de bord. Vérifier les groupes de types et leurs tailles. |
+| Espaces éléments finis | Construire un espace continu et un espace discontinu. Vérifier la numérotation des degrés de liberté et l'association des valeurs de Dirichlet aux bords sur CPU. |
+| Assemblage | **Helmholtz** assemble masse et rigidité et applique Dirichlet sur CPU. **LinearTransport** assemble le volume et les flux intérieur, entrant et sortant. **HybridHeat** assemble masse et diffusion sur le maillage hybride. **COVO** projette l'état initial et assemble la masse multifield et le résidu avec les deux périodicités. |
+
+Vérifier des tailles et des valeurs numériques sur les petits cas. Pour les
+assemblages, comparer les coefficients et les vecteurs en mémoire avec des
+tolérances explicites. Le workflow couvre les parcours CPU et garde les
+dépendances d'entrées-sorties BcubeGmsh, BcubeCGNS et BcubeVTK hors de
+l'environnement de compilation. Le contrôle CUDA de LinearTransport est suivi
+au jalon 5.
+
+Une fois le workflow opérationnel et la couverture reprise dans `test/`,
+retirer de `experiment/` les applications et sondes ajoutées sur cette branche.
