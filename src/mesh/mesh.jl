@@ -223,7 +223,7 @@ struct Mesh{topoDim, spaceDim, N, E, C, Names, BCn, BCf, ANi, ACi, M, Ba} <:
     backend::Ba
 end
 
-function Mesh(
+@inline function Mesh(
     nodes::AbstractVector{<:Node{spaceDim, T}},
     celltypes::Vector{E},
     cell2node::C,
@@ -338,7 +338,7 @@ function Mesh{D, S}(
     )
 end
 
-function Mesh(
+@inline function Mesh(
     nodes,
     celltypes::AbstractVector{<:AbstractEntityType},
     cell2nodes::AbstractConnectivity;
@@ -356,7 +356,7 @@ end
 
 Build a mesh from its cells and connectivity, with boundary groups keyed by name.
 """
-function build_mesh(
+@inline function build_mesh(
     nodes,
     celltypes::E,
     cell2nodes::C;

@@ -87,12 +87,13 @@ end
 """
     domain_tags(subdomains, backend::AbstractBcubeBackend)
 
-Return the distinct tags in first-occurrence order as a tuple. CPU groups
-created by `group_subdomains` all have tag `1`.
+Return the distinct tags in first-occurrence order. CPU groups created by
+`group_subdomains` all have tag `1`. A range represents both zero and one tag
+with the same type.
 """
 domain_tags(subdomains, ::AbstractBcubeBackend) = tuple(unique(map(get_tag, subdomains))...)
 function domain_tags(subdomains::Vector{<:SubDomain{Int}}, ::BcubeBackendCPUSerial)
-    isempty(subdomains) ? () : (1,)
+    return 1:Int(!isempty(subdomains))
 end
 
 """

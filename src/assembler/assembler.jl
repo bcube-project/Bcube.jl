@@ -48,7 +48,7 @@ Allocate memory for bilinear form assembly.
 Evaluates the bilinear form `a` with null operators to determine the integration
 type (single or multiple domains), then dispatches to the appropriate allocate function.
 """
-function allocate_bilinear(backend::AbstractBcubeBackend, a, U, V, T)
+function allocate_bilinear(backend::AbstractBcubeBackend, a, U, V, ::Type{T}) where {T}
     integration = a(Bcube._null_operator(U), Bcube._null_operator(V))
     if integration isa MultiIntegration
         domains =
@@ -72,8 +72,8 @@ function allocate_bilinear(
     domains::Tuple{Vararg{AbstractDomain}},
     U,
     V,
-    T,
-)
+    ::Type{T},
+) where {T}
     buffersize = sum(domains) do domain
         ndofs = zeros(Int, Bcube.get_nelements(domain))
         foreach_element(domain) do elt, i, _
