@@ -4,6 +4,8 @@ Les deux dépôts avancent sur `dev/juliac-trimming-mesh`, branche créée depui
 
 Les validations utilisent Julia 1.13.3 et `JULIA_NUM_PRECOMPILE_TASKS=1`. Exécuter les suites Julia, les compilations JuliaC et les essais PTX en série. Utiliser `/home/dev/.julia/bin/juliac --trim=safe` pour les exécutables CPU. Les exemples GPU s'exécutent avec Julia classique. Chercher des changements ciblés, conserver les contrats existants quand c'est possible et documenter les nouvelles fonctions.
 
+Le périmètre de compilation couvre les parcours de calcul en mémoire. Les entrées-sorties de BcubeGmsh, BcubeCGNS et BcubeVTK sont hors périmètre. La seule vérification GPU demandée est la compilation des noyaux de `test/linear_transport_gpu.jl` dans BcubeAccelerated. La validation de Dirichlet se fait sur CPU.
+
 ## 1. Construction des maillages réalisée
 
 - Bcube `3171c63` et BcubeAccelerated `7f7b441`.
@@ -31,7 +33,9 @@ Depuis la racine du dépôt, initialiser le projet avec `julia --project=experim
 Pour JuliaC, lancer `juliac --trim=safe --output-exe fespace-check --bundle bundle /chemin/vers/Bcube.jl/experiment/juliac/FESpaceCheck` depuis un répertoire de travail temporaire, puis `JULIA_DEPOT_PATH="$PWD/bundle/share/julia" bundle/bin/fespace-check West East 6.0`.
 Pour l'adaptation, lancer `julia --project=/chemin/vers/environnement ../BcubeAccelerated.jl/test/check_fespace_adaptation.jl` avec un environnement qui référence les deux dépôts locaux et contient `Adapt` et `JLArrays`.
 
-## 4. Assemblage et exécution accélérée en cours
+## 4. Assemblage CPU et validation PTX du transport terminés
+
+Bcube `08a017a` et BcubeAccelerated `91cf636`. Les exécutables JuliaC `--trim=safe` de LinearTransport, Helmholtz avant application de Dirichlet et HybridHeat reproduisent les sorties de Julia classique. La sonde accélérée séparée valide l'assemblage linéaire du transport en PTX et sous JLArrays. La compilation du script GPU historique est suivie au jalon 5.
 
 Les sondes CPU reprises de `dev/juliac-trimming` ont été exécutées sur Bcube `8aa87de` sous Julia 1.13.3. Les sources et journaux sont dans `/tmp/bcube-assembly.sygr9G`.
 
@@ -50,3 +54,18 @@ Dans les trois diagnostics initiaux, JuliaC voit un paramètre de maillage abstr
 - Le premier passage PTX sur BcubeAccelerated `0d4f33d` compile le volume et les trois spécialisations observées pour la masse, dont `gpu__mapreduce_block!`. L'émulateur s'arrête sur cette réduction. Le flux intérieur préconstruit échoue en PTX sur un argument non `isbits` et dans JLArrays sur un accès scalaire. Les opérandes de l'expression paresseuse conservent les tableaux JLArray du champ EF au moment de la spécialisation CUDA. Aucun périphérique CUDA n'est visible dans le workspace.
 - Après ajout des règles `Adapt` pour `LazyOperator`, `LazyWrap`, `Side⁻` et `Side⁺`, le flux intérieur compile en PTX et son vecteur non nul concorde avec le résultat CPU en émulation JLArrays. Les journaux avant et après correction sont dans `ptx/transport.log` et `ptx/adapted/transport.log` sous le répertoire des sondes. La validation matérielle et la comparaison numérique de la masse accélérée restent ouvertes.
 - Sur les sources finales des deux dépôts, la sonde séparée `test/check_transport_assembly.jl` de BcubeAccelerated compare les 49 degrés de liberté après six pas. Le volume et les flux intérieur, entrant et sortant sont assemblés sur le chemin accéléré avec une diagonale de masse calculée sur CPU. JLArrays reproduit la solution CPU et le banc valide six spécialisations PTX sur 42 lancements. Les spécialisations observées lors de l'essai séparé de la masse compilent jusqu'à la réduction que le banc ne sait pas émuler. Le journal est `/tmp/bcube-assembly-final/ptx/run.log`.
+
+## 5. Helmholtz avec Dirichlet validé sur CPU, contrôle GPU ouvert
+
+- `HelmholtzApp` applique Dirichlet après l'assemblage. Le cas par défaut impose une condition homogène sur un bord. L'option `--nonhomogeneous` impose une constante sur un bord et une fonction de la position et du temps sur l'autre.
+- Sur un rectangle de 16 degrés de liberté, les 512 coefficients des matrices concordent exactement dans chaque cas. Les 16 valeurs du second membre non homogène concordent également à `t = 0.5`. La modification des lignes alloue la matrice de travail avec `similar` et appelle `transpose!` à l'aller et au retour. Pour les matrices creuses CSC, Julia sélectionne sa méthode spécialisée et évite l'appel à `halfperm!` avec une fonction de type abstrait. Les journaux sont dans `/tmp/bcube-dirichlet.grK2BX/universal`.
+- La [sonde spectrale](experiment/juliac/HelmholtzApp/spectrum.jl) résout le problème généralisé sur les degrés de liberté libres du cas homogène. Elle compile avec JuliaC `--trim=safe`. Les douze valeurs propres sont identiques à la référence Julia classique.
+- Les huit assertions de `test/assembler/test_dirichlet.jl` passent sous Julia classique, y compris les comparaisons de la structure creuse.
+- Un contrôle ciblé compare la modification des lignes sur une matrice creuse CSC, une matrice dense et une vue dense. Les trois résultats coïncident et conservent les contributions des colonnes associées aux degrés de liberté imposés dans les lignes libres.
+- La compilation des noyaux de `test/linear_transport_gpu.jl` avec Julia classique et le compilateur CUDA reste à vérifier en isolant le parcours de calcul des entrées-sorties. Le résultat de la sonde PTX du jalon 4 concerne un parcours distinct.
+
+## 6. COVO sur CPU avec JuliaC
+
+- Prochaine tâche CPU. Reprendre le [tutoriel COVO](https://github.com/bcube-project/BcubeTutorials.jl/blob/main/src/covo/covo.jl) en conservant son parcours de calcul. Le contrôle CUDA de LinearTransport est suivi séparément.
+- Construire le maillage avec `Bcube.rectangle_mesh` à la place du chargement par BcubeGmsh. Retirer l'export VTK et les dépendances d'entrées-sorties de cette variante.
+- Exécuter la variante sous Julia classique, puis compiler et exécuter avec JuliaC `--trim=safe`. Comparer les résultats numériques en mémoire.
