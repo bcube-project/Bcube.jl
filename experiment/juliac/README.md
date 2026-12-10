@@ -11,22 +11,39 @@ build=$(mktemp -d)
 run_case() (
     app=$1
     shift
-    cd "$build" || exit
+    work=$(mktemp -d "$build/$app.XXXXXX") || exit
+    cd "$work" || exit
     julia --project="$examples/$app" -e 'using Pkg; Pkg.instantiate()' &&
     julia --project="$examples/$app" -m "$app" "$@" > "$app-julia.txt" &&
     juliac --trim=safe --output-exe "$app" --bundle "$app" "$examples/$app" &&
-    JULIA_DEPOT_PATH="$build/$app/share/julia" "$build/$app/bin/$app" "$@" > "$app-juliac.txt" &&
+    JULIA_DEPOT_PATH="$work/$app/share/julia" "$work/$app/bin/$app" "$@" > "$app-juliac.txt" &&
     diff -u "$app-julia.txt" "$app-juliac.txt"
 )
 
 run_case LinearTransport 8 6
 run_case HelmholtzApp 4
+run_case HelmholtzApp 4 --nonhomogeneous
 run_case HybridHeat
 ```
 
 - **LinearTransport** intègre le transport pendant six pas, avec le flux intérieur et les deux flux de bord.
-- **HelmholtzApp** construit l'espace avec une donnée de Dirichlet et affiche les traces des matrices de rigidité et de masse avant l'application de la condition.
+- **HelmholtzApp** affiche tous les coefficients des matrices de rigidité et de masse après application de Dirichlet. Par défaut, la condition est homogène sur `xmin`. L'option `--nonhomogeneous` impose une valeur constante sur `xmin` et une fonction de la position et du temps sur `xmax`. Elle affiche aussi le second membre à `t = 0.5`.
 - **HybridHeat** assemble chaque matrice directement sur le domaine hybride de `basic_mesh()`, puis avance la température pendant cinq pas avec un flux nul au bord.
+
+Pour comparer les valeurs propres du cas Helmholtz homogène, compiler la sonde
+spectrale séparément. Elle résout le problème sur les degrés de liberté libres.
+
+```sh
+(
+    project="$examples/HelmholtzApp"
+    work=$(mktemp -d "$build/spectrum.XXXXXX") || exit
+    cd "$work" || exit
+    julia --project="$project" "$project/spectrum.jl" 4 > spectrum-julia.txt &&
+    juliac --trim=safe --output-exe helmholtz-spectrum --bundle spectrum --project "$project" "$project/spectrum.jl" &&
+    JULIA_DEPOT_PATH="$work/spectrum/share/julia" "$work/spectrum/bin/helmholtz-spectrum" 4 > spectrum-juliac.txt &&
+    diff -u spectrum-julia.txt spectrum-juliac.txt
+)
+```
 
 Le script `test/check_transport_assembly.jl` de BcubeAccelerated compare
 les 49 degrés de liberté du transport à la référence CPU après six pas.
