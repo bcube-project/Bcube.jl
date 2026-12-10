@@ -147,24 +147,24 @@ Construct sub‑domains for periodic boundaries, grouped by face type (including
   `bnd_f2c` (boundary face to cell connectivity) and `bnd_ftypes` (boundary face types).
 
 # Returns
-A tuple of `SubDomain` objects, each containing:
-- a tag to identify groups of `SubDomain` (`tag=1` by default),
-- a tuple `(face_type, cell_type₁, cell_type₂)` describing the periodic face and its two neighboring cells,
-- the list of indices belonging to that tuple.
+A vector of `SubDomain` objects, grouped in order of first occurrence of
+the tuple `(face_type, cell_type₁, cell_type₂)`. Each group has tag `1`
+and contains indices into the periodic face cache.
 """
 function build_subdomains_periodic_by_facetypes(mesh, perio_cache)
-    bnd_f2c, bnd_ftypes = perio_cache.bnd_f2c, perio_cache.bnd_ftypes
-    indices = 1:length(bnd_ftypes)
-    _ftypes = bnd_ftypes
-    _ftypes = [
-        (_ftypes[i], cells(mesh)[bnd_f2c[i, 1]], cells(mesh)[bnd_f2c[i, 2]]) for
-        i in 1:length(_ftypes)
-    ]
-    ftypes = tuple(unique(_ftypes)...)
-    indice_by_ftypes =
-        map(ft -> indices[filter(i -> all(_ftypes[i] .== ft), 1:length(_ftypes))], ftypes)
-    offsets = cumsum_exclusive(map(length, indice_by_ftypes))
-    return SubDomain.(1, ftypes, indice_by_ftypes, offsets)
+    (; bnd_f2c, bnd_ftypes) = perio_cache
+    celltypes = cells(mesh)
+    indices = eachindex(bnd_ftypes)
+    F, C = eltype(bnd_ftypes), eltype(celltypes)
+    types = Vector{Tuple{F, C, C}}(undef, length(indices))
+    for index in indices
+        types[index] = (
+            bnd_ftypes[index],
+            celltypes[bnd_f2c[index, 1]],
+            celltypes[bnd_f2c[index, 2]],
+        )
+    end
+    return group_subdomains(types, indices)
 end
 
 """
@@ -298,7 +298,10 @@ function BoundaryFaceDomain(mesh::Mesh, bc::PeriodicBCType)
         transformation(bc),
         get_tolerance(bc),
     )
-    labels = Tuple(unique((labels_master(bc)..., labels_slave(bc)...)))
+    labels = BoundaryName[]
+    for label in (labels_master(bc)..., labels_slave(bc)...)
+        label in labels || push!(labels, label)
+    end
     subdomains = build_subdomains_periodic_by_facetypes(mesh, cache)
     tags = domain_tags(subdomains, get_bcube_backend(mesh))
     BoundaryFaceDomain{
@@ -319,8 +322,7 @@ function BoundaryFaceDomain(mesh::Mesh, bc::PeriodicBCType)
 end
 
 function indices(d::BoundaryFaceDomain{M, <:PeriodicBCType}) where {M}
-    _, _, _, _, bnd_ftypes, = get_cache(d)
-    return 1:length(bnd_ftypes)
+    return eachindex(get_cache(d).bnd_ftypes)
 end
 
 """
@@ -354,7 +356,8 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
     bnd_f2n1 = [zero(f2n[iface]) for iface in bndfaces1]
     bnd_f2n2 = [zero(f2n[iface]) for iface in bndfaces2]
     bnd_f2c = zeros(Int, nbnd2, 2) # Adjacent cells for each bnd face
-    bnd_ftypes = Array{AbstractEntityType}(undef, nbnd2)
+    facetypes = faces(mesh)
+    bnd_ftypes = Vector{eltype(facetypes)}(undef, nbnd2)
 
     # Loop over bnd faces
     for (i, iface) in enumerate(bndfaces2)
@@ -384,7 +387,7 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
                 bnd_f2n1[i] = f2n[iface]
                 bnd_f2n2[i] = f2n[jface]
 
-                bnd_ftypes[i] = faces(mesh)[iface]
+                bnd_ftypes[i] = facetypes[iface]
 
                 bnd_f2c[i, 1] = icell
                 bnd_f2c[i, 2] = jcell
@@ -396,7 +399,9 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
         end
         if isfind === false
             error(
-                "Could not find a correspondance for face i=$i, iface=$iface, with center $(Mᵢ).\nClosest correspondance found with d=$(dmin) > tol * Δxᵢ where tol=$tol and Δxᵢ=$(Δxᵢ).\nYou can try to set a different tolerance or to rescale the mesh.\nTol needed for closest point mentionned: $(dmin/Δxᵢ).",
+                "Could not match periodic face $iface. " *
+                "Closest distance $dmin exceeds the threshold $(tol * Δxᵢ). " *
+                "Required tolerance: $(dmin / Δxᵢ).",
             )
         end
     end
@@ -433,7 +438,9 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
             end
             if !isfind
                 error(
-                    "Could not find a correspondance for Node i=$i with coords $(Mᵢ).\nClosest correspondance found with d=$(dmin) > tol * Δx where tol=$tol and Δx=$(Δx).\nYou can try to set a different tolerance or to rescale the mesh.\nTol needed for closest point mentionned: $(dmin/Δx).",
+                    "Could not match periodic node $i. " *
+                    "Closest distance $dmin exceeds the threshold $(tol * Δx). " *
+                    "Required tolerance: $(dmin / Δx).",
                 )
             end
         end
@@ -441,7 +448,6 @@ function compute_periodicity(mesh, labels1, labels2, A, tol = 1e-9)
 
     bnd_f2n1 = Connectivity(bnd_f2n1)
     bnd_f2n2 = Connectivity(bnd_f2n2)
-    bnd_ftypes = convert_to_vector_of_union(bnd_ftypes)
 
     # Retain only relevant faces
     return (;

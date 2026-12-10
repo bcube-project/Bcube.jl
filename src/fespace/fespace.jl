@@ -312,7 +312,7 @@ function TrialFESpace(
     return TrialFESpace(feSpace, functions)
 end
 
-function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh; kwargs...)
+@inline function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh; kwargs...)
     feSpace = SingleFESpace(fSpace, mesh; kwargs...)
     return TrialFESpace(feSpace, ())
 end
@@ -332,7 +332,7 @@ function TrialFESpace(
     TrialFESpace(fSpace, mesh, dirichlet; isContinuous = type == :continuous, kwargs...)
 end
 
-function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh, type::Symbol; kwargs...)
+@inline function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh, type::Symbol; kwargs...)
     @assert type ∈ (:continuous, :discontinuous) "Invalid variable type. Must be ':continuous' or ':discontinuous'"
     return TrialFESpace(fSpace, mesh; isContinuous = type == :continuous, kwargs...)
 end
