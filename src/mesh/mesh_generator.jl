@@ -100,6 +100,9 @@ Generate a mesh of a line of `n` vertices.
 ```julia-repl
 julia> mesh = line_mesh(5)
 ```
+
+!!! tip
+    You can also build a line in a N-d space, for instance `line_mesh(n; xmin = [0., -1.], xmax = [1., 2.])`
 """
 function line_mesh(n; xmin = 0.0, xmax = 1.0, order = 1, names = ("xmin", "xmax"))
     @assert n > 1 "Number of vertices must be greater than 1 (received: $n)"
@@ -159,8 +162,8 @@ function line_mesh(n; xmin = 0.0, xmax = 1.0, order = 1, names = ("xmin", "xmax"
         i = 1 # init counter
         for ielt in 1:nelts
             # two new nodes : middle one and then right boundary
-            nodes[i + 1] = xmin + i * Δx
-            nodes[i + 2] = xmin + (i + 1) * Δx
+            nodes[i + 1] = Node(xmin + i * Δx)
+            nodes[i + 2] = Node(xmin + (i + 1) * Δx)
 
             # cell -> node
             cell2node[3 * ielt - 2] = i
