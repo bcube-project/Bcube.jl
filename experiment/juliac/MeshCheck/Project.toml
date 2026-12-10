@@ -1,9 +1,0 @@
-name = "MeshCheck"
-uuid = "5050cb41-1071-458b-be63-6b65d98b0105"
-version = "0.1.0"
-
-[deps]
-Bcube = "cf06320b-b7f3-4748-8003-81a6b6979792"
-
-[sources]
-Bcube = {path = "../../.."}

@@ -1,11 +1,11 @@
-module CovoApp
+include("fixtures.jl")
+include("report.jl")
 
-# Adapted from BcubeTutorials.jl/src/covo/covo.jl (see LICENSE).
-using Bcube
+# Adapted from BcubeTutorials.jl/src/covo/covo.jl.
+# Copyright (c) 2023 bcube-project. MIT license, see LICENSE at the repository root.
 using LinearAlgebra
 using StaticArrays
 
-const CFL = 0.1
 const degree = 1 # FunctionSpace degree
 const degquad = 2 * degree + 1
 const γ = 1.4
@@ -22,7 +22,12 @@ const U₀ = M₀ * c₀ # mean-flow velocity
 const V₀ = 0.0 # mean-flow velocity
 const l = 0.05 # half-width of the domain
 
-function compute_residual(solution, V, params, cache)
+"""
+    compute_residual(solution, V, params)
+
+Assemble the volume, interior-face and two periodic-face residuals.
+"""
+function compute_residual(solution, V, params)
     u = get_fe_functions(solution)
 
     (; dΩ, dΓ, dΓ_perio_x, dΓ_perio_y) = params
@@ -40,19 +45,16 @@ function compute_residual(solution, V, params, cache)
         -∫(flux_Γ(u, v, nΓ_perio_y))dΓ_perio_y
     end
 
-    rhs = assemble_linear(l, V)
-
-    return cache.mass \ rhs
+    return assemble_linear(l, V)
 end
 
+flux_Ω(u, v) = volume_flux ∘ (u, map(∇, v))
 """
-    flux_Ω(u, v)
+    volume_flux(u, ∇v)
 
-Compute volume residual using the lazy-operators approach
+Contract the physical fluxes of the four fields with the test gradients.
 """
-flux_Ω(u, v) = _flux_Ω ∘ cellvar(u, v)
-cellvar(u, v) = (u, map(∇, v))
-function _flux_Ω(u, ∇v)
+function volume_flux(u, ∇v)
     ρ, ρu, ρE, ϕ = u
     ∇λ_ρ, ∇λ_ρu, ∇λ_ρE, ∇λ_ϕ = ∇v
 
@@ -68,22 +70,9 @@ function _flux_Ω(u, ∇v)
     return ∇λ_ρ ⋅ flux_ρ + ∇λ_ρu ⊡ flux_ρu + ∇λ_ρE ⋅ flux_ρE + ∇λ_ϕ ⋅ flux_ϕ
 end
 
-"""
-    flux_Γ(u,v,n)
-
-Flux at the interface is defined by a composition of two functions:
-* facevar(u,v,n) defines the input states which are needed for
-  the riemann flux using operator notations
-* flux_roe(w) defines the Riemann flux (as usual)
-"""
 flux_Γ(u, v, n) = flux_roe ∘ (side⁻(u), side⁺(u), jump(v), side⁻(n))
 
-"""
-    flux_roe(w)
-"""
 function flux_roe(ui, uj, δv, nij)
-    # destructuring inputs given by `facevar` function
-
     nx, ny = nij
     ρ1, ρu1, ρE1, ϕ1 = ui
     ρ2, ρu2, ρE2, ϕ2 = uj
@@ -164,18 +153,6 @@ function flux_roe(ui, uj, δv, nij)
     )
 end
 
-"""
-    forward_euler(q, f::Function, t, Δt)
-
-Time integration of `f(q, t)` over a timestep `Δt`.
-"""
-forward_euler(q, f::Function, t, Δt) = get_dof_values(q) .+ Δt .* f(q, t)
-
-"""
-    pressure(ρ, ρu, ρE, γ)
-
-Computes pressure from perfect gaz law
-"""
 function pressure(ρ::Number, ρu::AbstractVector, ρE::Number, γ)
     vel = ρu ./ ρ
     ρuu = ρu * transpose(vel)
@@ -183,11 +160,6 @@ function pressure(ρ::Number, ρu::AbstractVector, ρE::Number, γ)
     return p
 end
 
-"""
-    covo!(q, dΩ, mass)
-
-Init field with a vortex (for the COVO test case)
-"""
 function covo!(q, dΩ, mass)
 
     # Intermediate vars
@@ -215,25 +187,10 @@ function covo!(q, dΩ, mass)
     return nothing
 end
 
-"""
-    run_covo(n = 33; steps = nothing)
-
-Advance the convected vortex on an `n × n` node rectangle with periodic
-boundaries. Return the final time and the degrees of freedom of the density,
-momentum, energy and passive scalar. By default, advance one vortex passage.
-"""
-function run_covo(n = 33; steps = nothing)
-    Δt = CFL * 2 * l / (n - 1) / ((1 + β) * U₀ + c₀) / (2 * degree + 1)
-    nite = isnothing(steps) ? floor(Int, 2 * l / (U₀ * Δt)) + 1 : steps
-    mesh = Bcube.rectangle_mesh(
-        n, n; xmin = -l, xmax = l, ymin = -l, ymax = l,
-        bnd_names = ("West", "East", "South", "North"),
-    )
-
-    # Define variables and test functions
-    fs = FunctionSpace(:Lagrange, degree)
-    U_sca = TrialFESpace(fs, mesh, :discontinuous; size = 1) # DG, scalar
-    U_vec = TrialFESpace(fs, mesh, :discontinuous; size = 2) # DG, vectoriel
+function @main(args::Vector{String})
+    mesh = small_rectangle(; half_width = l)
+    U_sca = discontinuous_space(mesh)
+    U_vec = discontinuous_space(mesh; size = 2)
     V_sca = TestFESpace(U_sca)
     V_vec = TestFESpace(U_vec)
     U = MultiFESpace(U_sca, U_vec, U_sca, U_sca)
@@ -259,29 +216,17 @@ function run_covo(n = 33; steps = nothing)
     scalar_mass = lu(Bcube.build_mass_matrix(U_sca, V_sca, dΩ))
     vector_mass = lu(Bcube.build_mass_matrix(U_vec, V_vec, dΩ))
     covo!(u, dΩ, (scalar_mass, vector_mass, scalar_mass, scalar_mass))
-    cache = (mass = lu(Bcube.build_mass_matrix(U, V, dΩ)),)
-    rhs(solution, t) = compute_residual(solution, V, params, cache)
+    mass = Bcube.build_mass_matrix(U, V, dΩ)
+    residual = compute_residual(u, V, params)
+    projected = get_dof_values(u)
 
-    t = 0.0
-    for _ in 1:nite
-        updated_values = forward_euler(u, rhs, t, Δt)
-        set_dof_values!(u, updated_values)
-        t += Δt
-    end
-
-    return (; time = t, values = get_dof_values(u))
-end
-
-function @main(args::Vector{String})
-    n = isempty(args) ? 33 : parse(Int, args[1])
-    steps = length(args) < 2 ? nothing : parse(Int, args[2])
-    result = run_covo(n; steps)
-    @assert all(isfinite, result.values)
-    println(Core.stdout, result.time)
-    for value in result.values
-        println(Core.stdout, value)
-    end
+    @assert size(mass) == (80, 80)
+    @assert length(projected) == length(residual) == 80
+    @assert isapprox(sum(mass), 5 * (2l)^2; atol = 1e-12)
+    @assert length(Bcube.indices(Γ_perio_x)) == length(Bcube.indices(Γ_perio_y)) == 2
+    @assert any(!iszero, residual)
+    report("multifield mass", Matrix(mass))
+    report("projected initial state", projected)
+    report("residual", residual)
     return 0
-end
-
 end

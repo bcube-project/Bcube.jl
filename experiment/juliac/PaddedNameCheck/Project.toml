@@ -1,9 +1,0 @@
-name = "PaddedNameCheck"
-uuid = "a22ad5d4-c44d-47f4-865f-8c85b9423241"
-version = "0.1.0"
-
-[deps]
-StaticStrings = "4db0a0c5-418a-4e1d-8806-cb305fe13294"
-
-[compat]
-StaticStrings = "=0.3.0"

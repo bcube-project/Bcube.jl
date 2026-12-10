@@ -1,9 +1,0 @@
-name = "FESpaceCheck"
-uuid = "a156da14-2a7f-4baa-90bf-343a2974199d"
-version = "0.1.0"
-
-[deps]
-Bcube = "cf06320b-b7f3-4748-8003-81a6b6979792"
-
-[sources]
-Bcube = {path = "../../.."}
