@@ -170,11 +170,11 @@ julia> assemble_bilinear(a, U, V)
 - step 2: dispatch on `SingleFESpace`/`MultiFESpace` with `__assemble_bilinear!`
 """
 function assemble_bilinear(
-    a::Function,
+    a::F,
     U::Union{TrialFESpace, AbstractMultiFESpace{N}},
     V::Union{TestFESpace, AbstractMultiFESpace{N}};
-    T = Float64,
-) where {N}
+    T::Type{S} = Float64,
+) where {F <: Function, N, S <: Number}
     backend = get_bcube_backend(_bilinear_integration_type(a, U, V))
     I, J, X = allocate_bilinear(backend, a, U, V, T)
 
@@ -198,10 +198,10 @@ function assemble_bilinear!(
     I::AbstractVector,
     J::AbstractVector,
     X::AbstractVector,
-    a::Function,
+    a::F,
     U::Union{TrialFESpace, AbstractMultiFESpace{N}},
     V::Union{TestFESpace, AbstractMultiFESpace{N}},
-) where {N}
+) where {F <: Function, N}
     backend = get_bcube_backend(_bilinear_integration_type(a, U, V))
     integration_type = _bilinear_integration_type(a, U, V)
     offset = 0
@@ -335,30 +335,44 @@ function __assemble_bilinear!(
     V::AbstractMultiFESpace{N, <:Tuple{Vararg{TestFESpace, N}}},
     backend::AbstractBcubeBackend,
 ) where {F <: Function, N}
-    # Loop over all combinations
-    for (j, _U) in enumerate(U)
-        for (i, _V) in enumerate(V)
-            # Materialize function for `(..., uj, ...), (...,vi,...)`
-            offset = assemble_bilinear_by_singleFE!(
+    # Keep each component index paired with its concrete space during assembly.
+    component_indices = ntuple(Val, Val(N))
+    trial_components = map(tuple, component_indices, get_fespace(U))
+    test_components = map(tuple, component_indices, get_fespace(V))
+
+    return fold_component_offsets(offset, trial_components) do trial_offset, (trial_index, trial_space)
+        fold_component_offsets(trial_offset, test_components) do test_offset, (test_index, test_space)
+            assemble_bilinear_by_singleFE!(
                 I,
                 J,
                 X,
-                offset,
+                test_offset,
                 Val(N),
-                Val(i),
-                Val(j),
+                test_index,
+                trial_index,
                 f,
                 measure,
                 U,
                 V,
-                _U,
-                _V,
+                trial_space,
+                test_space,
                 backend,
             )
         end
     end
+end
 
-    return offset
+"""
+    fold_component_offsets(assemble::F, offset::Int, components::Tuple) where {F}
+
+Assemble the components in tuple order and pass each returned COO offset to
+the next component. Recursion keeps the concrete component type at each call.
+"""
+@inline fold_component_offsets(assemble, offset::Int, ::Tuple{}) = offset
+
+@inline function fold_component_offsets(assemble::F, offset::Int, components::Tuple) where {F}
+    next_offset = assemble(offset, first(components))
+    return fold_component_offsets(assemble, next_offset, Base.tail(components))
 end
 
 """
@@ -446,10 +460,10 @@ julia> assemble_linear(l, V)
 ```
 """
 function assemble_linear(
-    l::Function,
+    l::F,
     V::Union{TestFESpace, AbstractMultiTestFESpace};
-    T = Float64,
-)
+    T::Type{S} = Float64,
+) where {F <: Function, S <: Number}
     backend = get_bcube_backend(_linear_integration_type(l, V))
 
     b = allocate_linear(backend, V, T)

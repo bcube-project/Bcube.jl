@@ -52,3 +52,29 @@ contributions linéaires exécutées sur l'accélérateur. Sur une machine CUDA,
 le lancer depuis BcubeAccelerated avec
 `julia --project=test test/check_transport_assembly.jl` dans un environnement
 qui référence les deux dépôts locaux.
+
+## COVO
+
+[CovoApp](CovoApp) reprend le [tutoriel COVO](https://github.com/bcube-project/BcubeTutorials.jl/blob/main/src/covo/covo.jl)
+sur un rectangle quadrangulaire centré, périodique dans les deux directions.
+Le calcul projette le tourbillon initial, assemble la masse et les résidus de
+volume et de faces, puis intègre par Euler explicite. Le cas par défaut utilise
+33 × 33 nœuds et simule un tour de convection.
+
+Exécuter ces commandes depuis `experiment/juliac` avec Julia 1.13.3 et `juliac` dans le `PATH`.
+
+```sh
+export JULIA_NUM_PRECOMPILE_TASKS=1
+project="$PWD/CovoApp"
+build=$(mktemp -d)
+julia --project="$project" -e 'using Pkg; Pkg.instantiate()'
+(
+    cd "$build" &&
+    juliac --trim=safe --output-exe covo --bundle bundle "$project"
+) &&
+python3 "$project/compare.py" "$build/bundle/bin/covo"
+```
+
+Le comparateur lit par pipe le temps final et les coefficients des deux
+exécutions et les compare en mémoire. Pour un essai court, ajouter `9 10` à
+la commande Python pour utiliser 9 × 9 nœuds et 10 pas.
