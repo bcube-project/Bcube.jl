@@ -187,8 +187,43 @@ function covo!(q, dΩ, mass)
     return nothing
 end
 
-function @main(args::Vector{String})
-    mesh = small_rectangle(; half_width = l)
+"""
+    small_triquad()
+
+Split the left column of the periodic rectangle into triangles. The east
+and west boundaries pair quadrangles with triangles.
+"""
+function small_triquad()
+    rectangle = small_rectangle(; half_width = l)
+    triangle = Bcube.Tri3_t()
+    quadrangle = Bcube.Quad4_t()
+    cell_types = Union{typeof(triangle), typeof(quadrangle)}[
+        triangle,
+        triangle,
+        quadrangle,
+        triangle,
+        triangle,
+        quadrangle,
+    ]
+    cell_nodes = Bcube.Connectivity(
+        [3, 3, 4, 3, 3, 4],
+        [1, 2, 5, 1, 5, 4, 2, 3, 6, 5, 4, 5, 8, 4, 8, 7, 5, 6, 9, 8],
+    )
+    bc_nodes = Dict{String, Vector{Int}}()
+    bc_nodes["West"] = [1, 4, 7]
+    bc_nodes["East"] = [3, 6, 9]
+    bc_nodes["South"] = [1, 2, 3]
+    bc_nodes["North"] = [7, 8, 9]
+    return Bcube.Mesh(Bcube.get_nodes(rectangle), cell_types, cell_nodes; bc_nodes)
+end
+
+"""
+    check_covo(mesh, label, expected_dofs)
+
+Report the mass matrix, projected state, residual and one Euler update
+for the given periodic mesh.
+"""
+function check_covo(mesh, label, expected_dofs)
     U_sca = discontinuous_space(mesh)
     U_vec = discontinuous_space(mesh; size = 2)
     V_sca = TestFESpace(U_sca)
@@ -220,13 +255,24 @@ function @main(args::Vector{String})
     residual = compute_residual(u, V, params)
     projected = get_dof_values(u)
 
-    @assert size(mass) == (80, 80)
-    @assert length(projected) == length(residual) == 80
+    @assert size(mass) == (expected_dofs, expected_dofs)
+    @assert length(projected) == length(residual) == expected_dofs
     @assert isapprox(sum(mass), 5 * (2l)^2; atol = 1e-12)
     @assert length(Bcube.indices(Γ_perio_x)) == length(Bcube.indices(Γ_perio_y)) == 2
     @assert any(!iszero, residual)
-    report("multifield mass", Matrix(mass))
-    report("projected initial state", projected)
-    report("residual", residual)
+    # Use the benchmark CFL and the cell width of the underlying grid.
+    time_step = 0.1 * l / (((1 + β) * U₀ + c₀) * (2 * degree + 1))
+    updated = projected .+ time_step .* (lu(mass) \ residual)
+    @assert any(!iszero, updated .- projected)
+
+    report(label * " multifield mass", Matrix(mass))
+    report(label * " projected initial state", projected)
+    report(label * " residual", residual)
+    report(label * " Euler update", updated)
+end
+
+function @main(args::Vector{String})
+    check_covo(small_rectangle(; half_width = l), "Quad", 80)
+    check_covo(small_triquad(), "TriQuad", 100)
     return 0
 end
