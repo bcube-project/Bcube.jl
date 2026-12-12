@@ -1182,6 +1182,59 @@ function _foreach_element(
 end
 
 """
+    _foreach_element(f, domain::AbstractFaceDomain, subdomain::SubDomain, backend::BcubeBackendCPUSerial)
+
+Select the concrete face and adjacent cell types once per group before
+iterating over its faces. Retain the group indices, tag and offset.
+"""
+@generated function _foreach_element(
+    f::F,
+    domain::AbstractFaceDomain,
+    subdomain::SubDomain{A, E, I},
+    backend::BcubeBackendCPUSerial,
+) where {F <: Function, A, E, I}
+    # Invoke the existing iterator with a concrete group while bypassing
+    # this face-specific overload.
+    generic_signature = Tuple{F, AbstractDomain, SubDomain, AbstractBcubeBackend}
+    fallback = :(invoke(_foreach_element, $generic_signature, f, domain, subdomain, backend))
+    isconcretetype(E) && return fallback
+
+    # A tuple can contain unions in individual positions. Enumerate their
+    # concrete combinations so JuliaC can resolve each loop.
+    cases = Expr[]
+    for tuple_type in Base.uniontypes(E)
+        tuple_type isa DataType && tuple_type <: Tuple || return fallback
+        member_types = map(tuple_type.parameters) do parameter
+            parameter isa Type ? Base.uniontypes(parameter) : ()
+        end
+        all(types -> !isempty(types) && all(isconcretetype, types), member_types) ||
+            return fallback
+        for members in Iterators.product(member_types...)
+            concrete_type = Tuple{members...}
+            push!(
+                cases,
+                quote
+                    if element_type isa $concrete_type
+                        group = SubDomain(
+                            get_tag(subdomain),
+                            element_type::$concrete_type,
+                            get_indices(subdomain),
+                            get_offset(subdomain),
+                        )
+                        return invoke(_foreach_element, $generic_signature, f, domain, group, backend)
+                    end
+                end,
+            )
+        end
+    end
+    return quote
+        element_type = get_element_type(subdomain)
+        $(cases...)
+        error("Face group does not match its declared element type")
+    end
+end
+
+"""
     map_element(f, domain::AbstractDomain)
 
 Apply the out-of-place function `f` to each element of `domain` and return an array

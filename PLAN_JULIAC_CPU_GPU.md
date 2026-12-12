@@ -141,3 +141,43 @@ commande du workflow exécutée localement est dans
 déplacées dans [tmp/juliac](tmp/juliac/README.md), ignoré par Git. La suite
 `test/juliac` contient son propre projet et ses données de validation. Aucun
 push effectué.
+
+## 8. Exécuter COVO TriQuad sous JuliaC via le parcours standard
+
+Compiler avec JuliaC `--trim=safe` et exécuter sur CPU le cas COVO TriQuad
+de `benchmark/`. Le maillage doit contenir des triangles, des quadrangles
+et des faces intérieures entre les deux types de cellules. Fournir le
+maillage en mémoire au calcul. La lecture du fichier de maillage reste
+hors périmètre.
+
+Le pilote de mesure a compilé en choisissant explicitement la combinaison
+de types de cellules avant la boucle sur les faces de chaque groupe.
+Faire fonctionner le parcours standard des domaines et de l’assemblage
+Bcube sur ces faces hybrides. Le pilote de validation doit appeler les
+mêmes API que le benchmark, sans ajouter de spécialisation du parcours
+des faces ni redéfinir de méthode Bcube. Le choix de l’implémentation
+interne relève de Bcube.
+
+Valider l’assemblage du volume et des flux de faces, y compris les deux
+périodicités, et un pas Euler explicite. Comparer les vecteurs assemblés
+et les coefficients après le pas à ceux de Julia classique sur le même
+maillage, avec le même solveur de masse et les tolérances du jalon 7.
+Exécuter les validations en série avec un seul thread et
+`JULIA_NUM_PRECOMPILE_TASKS=1`.
+
+### Validation locale
+
+Le parcours CPU choisit la combinaison concrète de types de cellules une
+fois par groupe, dans Bcube. Les indices, les tags, les offsets et l’ordre
+de parcours des groupes sont conservés. Le pilote utilise les API standard
+d’assemblage.
+
+Avec Julia 1.13.3 et JuliaC 0.3.12 en `--trim=safe`, les vecteurs de volume,
+de surface intérieure et de mise à jour après un pas avec les deux
+périodicités concordent exactement sur le maillage TriQuad du benchmark.
+Les deux exécutions emploient la même LU creuse. Au total, 1 346 070 valeurs
+concordent pour les 448 690 degrés de liberté.
+
+Le [test CPU de trimming](test/juliac/covo.jl) garde le cas quadrangulaire et
+ajoute un petit maillage TriQuad construit en mémoire. Les deux cas
+comparent 16 940 valeurs, dont les coefficients après un pas Euler.
