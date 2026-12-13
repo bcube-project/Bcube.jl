@@ -57,7 +57,9 @@ groups. For example, `tuple(unique(element_types)...)` produces
 `(Quad4_t(),)` for a nonempty selection of quadrangles, but inference yields
 `Tuple{Vararg{Quad4_t}}` since an empty selection can produce `()`.
 The unknown tuple length prevents JuliaC from resolving the following `map`.
-The vector retains the same type for either selection.
+The vector retains the same type for either selection. For face groups, its
+element type admits one concrete `SubDomain` type per possible face and cell
+type combination.
 """
 function group_subdomains(element_types::AbstractVector{E}, indices) where {E}
     types = E[]
@@ -74,14 +76,63 @@ function group_subdomains(element_types::AbstractVector{E}, indices) where {E}
     end
 
     offset = 0
-    subdomains = Vector{SubDomain{Int, E, Vector{I}}}(undef, length(types))
+    subdomains = Vector{group_storage_type(E, I)}(undef, length(types))
     for position in eachindex(types)
         group = groups[position]
         subdomains[position] =
-            SubDomain{Int, E, Vector{I}}(1, types[position], group, offset)
+            concrete_subdomain(eltype(subdomains), types[position], group, offset)
         offset += length(group)
     end
     return subdomains
+end
+
+"""
+    group_storage_type(::Type{E}, ::Type{I})
+
+Return the storage element type for groups of entities of type `E` with
+indices of type `I`. Face groups use concrete tuples, including when a
+tuple's individual positions admit several types.
+"""
+@generated function group_storage_type(::Type{E}, ::Type{I}) where {E, I}
+    fallback = SubDomain{Int, E, Vector{I}}
+    E <: Tuple && !isconcretetype(E) || return fallback
+
+    group_types = Type[]
+    for tuple_type in Base.uniontypes(E)
+        tuple_type isa DataType && tuple_type <: Tuple || return fallback
+        member_types = map(tuple_type.parameters) do parameter
+            parameter isa Type ? Base.uniontypes(parameter) : ()
+        end
+        all(types -> !isempty(types) && all(isconcretetype, types), member_types) ||
+            return fallback
+        for members in Iterators.product(member_types...)
+            push!(group_types, SubDomain{Int, Tuple{members...}, Vector{I}})
+        end
+    end
+    return isempty(group_types) ? fallback : Union{group_types...}
+end
+
+"""
+    concrete_subdomain(::Type{S}, element_type, indices, offset)
+
+Construct a group using an alternative from storage type `S`. Select the
+concrete constructor here so JuliaC can resolve it before traversal.
+"""
+@generated function concrete_subdomain(::Type{S}, element_type, indices, offset) where {S}
+    isconcretetype(S) && return :($S(1, element_type, indices, offset))
+
+    cases = map(Base.uniontypes(S)) do group_type
+        concrete_type = fieldtype(group_type, :elementType)
+        quote
+            if element_type isa $concrete_type
+                return $group_type(1, element_type::$concrete_type, indices, offset)
+            end
+        end
+    end
+    return quote
+        $(cases...)
+        error("Unsupported group element type")
+    end
 end
 
 """
@@ -1179,59 +1230,6 @@ function _foreach_element(
         f(iter_subdomain[i]...)
     end
     return nothing
-end
-
-"""
-    _foreach_element(f, domain::AbstractFaceDomain, subdomain::SubDomain, backend::BcubeBackendCPUSerial)
-
-Select the concrete face and adjacent cell types once per group before
-iterating over its faces. Retain the group indices, tag and offset.
-"""
-@generated function _foreach_element(
-    f::F,
-    domain::AbstractFaceDomain,
-    subdomain::SubDomain{A, E, I},
-    backend::BcubeBackendCPUSerial,
-) where {F <: Function, A, E, I}
-    # Invoke the existing iterator with a concrete group while bypassing
-    # this face-specific overload.
-    generic_signature = Tuple{F, AbstractDomain, SubDomain, AbstractBcubeBackend}
-    fallback = :(invoke(_foreach_element, $generic_signature, f, domain, subdomain, backend))
-    isconcretetype(E) && return fallback
-
-    # A tuple can contain unions in individual positions. Enumerate their
-    # concrete combinations so JuliaC can resolve each loop.
-    cases = Expr[]
-    for tuple_type in Base.uniontypes(E)
-        tuple_type isa DataType && tuple_type <: Tuple || return fallback
-        member_types = map(tuple_type.parameters) do parameter
-            parameter isa Type ? Base.uniontypes(parameter) : ()
-        end
-        all(types -> !isempty(types) && all(isconcretetype, types), member_types) ||
-            return fallback
-        for members in Iterators.product(member_types...)
-            concrete_type = Tuple{members...}
-            push!(
-                cases,
-                quote
-                    if element_type isa $concrete_type
-                        group = SubDomain(
-                            get_tag(subdomain),
-                            element_type::$concrete_type,
-                            get_indices(subdomain),
-                            get_offset(subdomain),
-                        )
-                        return invoke(_foreach_element, $generic_signature, f, domain, group, backend)
-                    end
-                end,
-            )
-        end
-    end
-    return quote
-        element_type = get_element_type(subdomain)
-        $(cases...)
-        error("Face group does not match its declared element type")
-    end
 end
 
 """

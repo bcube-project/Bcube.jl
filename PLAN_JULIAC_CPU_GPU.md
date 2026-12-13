@@ -167,10 +167,13 @@ Exécuter les validations en série avec un seul thread et
 
 ### Validation locale
 
-Le parcours CPU choisit la combinaison concrète de types de cellules une
-fois par groupe, dans Bcube. Les indices, les tags, les offsets et l’ordre
-de parcours des groupes sont conservés. Le pilote utilise les API standard
-d’assemblage.
+Bcube construit chaque groupe de faces avec le tuple concret de types
+de face et de cellules adjacentes. Le vecteur hôte admet une union de
+ces types de groupes, avec le même type pour une sélection vide.
+Le choix du constructeur se fait au regroupement. Le parcours réutilise
+ensuite chaque groupe avec ses indices, son tag et son offset.
+BcubeAccelerated adapte les groupes du vecteur hôte en tuple avant
+les lancements GPU.
 
 Avec Julia 1.13.3 et JuliaC 0.3.12 en `--trim=safe`, les vecteurs de volume,
 de surface intérieure et de mise à jour après un pas avec les deux
@@ -181,3 +184,13 @@ concordent pour les 448 690 degrés de liberté.
 Le [test CPU de trimming](test/juliac/covo.jl) garde le cas quadrangulaire et
 ajoute un petit maillage TriQuad construit en mémoire. Les deux cas
 comparent 16 940 valeurs, dont les coefficients après un pas Euler.
+
+Après le déplacement du choix de type à la construction, les validations
+CPU concordent exactement avec Julia classique. Helmholtz compare 333
+valeurs, LinearTransport 304, HybridHeat 112, et le test COVO Quad et TriQuad
+16 940. Le cas TriQuad complet reproduit les 1 346 070 valeurs de la
+validation précédente.
+
+Le contrôle de parcours des faces intérieures et périodiques concorde
+avec le CPU sous JLArrays. Les quatre spécialisations compilent en PTX
+pour `sm_80`. La validation sur matériel CUDA reste ouverte.
