@@ -297,7 +297,7 @@ system. It's jacobian ``J_\\Gamma`` is not squared. We can 'extend' this mapping
 ```math
 F(\\xi, \\eta, \\zeta) = F_\\Gamma(\\xi, \\eta) + \\zeta \\nu
 ```
-where ``\\nu`` is the conormal. Then the restriction of the squared jacobian of ``F``
+where ``\\nu`` is the cell normal. Then the restriction of the squared jacobian of ``F``
 to the surface is simply
 ```math
 J|_\\Gamma = (J_\\Gamma~~\\nu)
