@@ -58,6 +58,19 @@ Bcube.show_lazy_operator(op)
 Bcube.show_lazy_operator(op_cell)
 ```
 
+Manual selection of the cell (as done above) is fine for a single point, but becomes tedious when the point is arbitrary. A `PointFinder` does this job for you: given some physical coordinates, it locates the cell containing these coordinates and builds the corresponding `CellPoint`. The two steps above are then gathered into a single call, `interpolate_at_point`, which can evaluate one or several operators at once:
+```julia
+using Bcube
+using StaticArrays
+mesh = circle_mesh(10) # 1D mesh : a circle of radius 1 and center (1, 0), in the (x, y) plane
+pf = Bcube.PointFinder(mesh) # by default, an out-of-mesh point falls back on the closest cell
+op = Bcube.TangentialProjector()
+
+x = SA[0.1, 0.0] # physical coordinates, here the point (0.1, 0) of the circle
+@show Bcube.interpolate_at_point(pf, x, op)
+```
+The intermediate objects are also available, with `Bcube.find_cell_index(pf, x)` (index of the cell owning `x`) and `Bcube.find_cell_point(pf, x)` (the corresponding `CellPoint`, here in the `PhysicalDomain`). Pass `strategy = Bcube.StrictPointFinderStrategy()` to `PointFinder` if you prefer these functions to return `missing` for a point outside the mesh. See the [manual](@ref geometry-and-mesh) for more details.
+
 ## Get the coordinates of Lagrange dofs
 For a **Lagrange** "uniform" function space, the dofs corresponds to vertices. The following `lagrange_dof_to_coords` function returns a matrix : each line contains the coordinates of the dof corresponding to the line number.
 ```julia
