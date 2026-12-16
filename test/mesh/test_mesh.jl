@@ -1,6 +1,28 @@
 @testset "mesh" begin
     m = basic_mesh()
 
+    @testset "Face construction" begin
+        tetrahedron = Tetra10_t()
+        tetrahedron_coordinates = (
+            (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0),
+            (0.5, 0.0, 0.0), (0.5, 0.5, 0.0), (0.0, 0.5, 0.0),
+            (0.0, 0.0, 0.5), (0.5, 0.0, 0.5), (0.0, 0.5, 0.5),
+        )
+        tetrahedron_nodes = [Node(coordinates) for coordinates in tetrahedron_coordinates]
+        quadratic_mesh = Mesh(
+            tetrahedron_nodes, [tetrahedron], Connectivity([10], collect(1:10))
+        )
+        expected_faces = (
+            (1, 3, 2, 7, 6, 5), (1, 2, 4, 5, 9, 8),
+            (2, 3, 4, 6, 10, 9), (3, 1, 4, 7, 8, 10),
+        )
+        @test faces(quadratic_mesh) == fill(Tri6_t(), 4)
+        @test connectivities_indices(quadratic_mesh, :c2f)[1] == [1, 2, 3, 4]
+        for (face, expected_nodes) in enumerate(expected_faces)
+            @test connectivities_indices(quadratic_mesh, :f2n)[face] == collect(expected_nodes)
+        end
+    end
+
     @test topodim(m) === 2
     @test spacedim(m) === 2
     @test topodim(m, :cell) === 2

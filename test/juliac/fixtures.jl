@@ -1,5 +1,5 @@
 using Bcube
-using Bcube: Connectivity, Mesh, Pyra5_t, Quad4_t, Tetra4_t, Tri3_t
+using Bcube: Connectivity, Mesh, Pyra5_t, Quad4_t, Quad9_t, Tetra4_t, Tri3_t, Tri6_t
 
 """
     small_rectangle(; half_width = 1.0)
@@ -21,11 +21,7 @@ end
 """
     small_mixed_mesh()
 
-Build a two-cell mesh mixing a quad and a triangle (they share one edge).
-
-`rectangle_mesh` only produces quads, so a mesh whose cell type vector is a
-`Union` (what a mesh read from a file looks like) would never be built by the
-trimming checks.
+Build a conforming first-order quadrangle and triangle sharing an edge.
 """
 @inline function small_mixed_mesh()
     coords = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (2.0, 0.5))
@@ -37,28 +33,39 @@ trimming checks.
 end
 
 """
+    small_quadratic_mixed_mesh()
+
+Build a conforming quadratic quadrangle and triangle sharing a three-node edge.
+"""
+@inline function small_quadratic_mixed_mesh()
+    coords = (
+        (0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (2.0, 0.5),
+        (0.5, 0.0), (1.0, 0.5), (0.5, 1.0), (0.0, 0.5), (0.5, 0.5),
+        (1.5, 0.25), (1.5, 0.75),
+    )
+    nodes = [Node(xy) for xy in coords]
+    celltypes = Union{Quad9_t, Tri6_t}[Quad9_t(), Tri6_t()]
+    cell2node = Connectivity([9, 6], [1, 2, 3, 4, 6, 7, 8, 9, 10, 2, 5, 3, 11, 12, 7])
+    return Mesh(nodes, celltypes, cell2node)
+end
+
+"""
     mixed_arity_mesh()
 
-Build a disconnected two-cell 3D mesh: a tetrahedron and a pyramid.
-
-The faces of such a mesh have three or four nodes, so the face type of the mesh
-is itself a `Union` (and not only its cell type as in [`small_mixed_mesh`](@ref)).
+Build a conforming first-order pyramid and tetrahedron sharing a triangular face.
 """
 @inline function mixed_arity_mesh()
     coords = (
         (0.0, 0.0, 0.0),
         (1.0, 0.0, 0.0),
+        (1.0, 1.0, 0.0),
         (0.0, 1.0, 0.0),
-        (0.0, 0.0, 1.0),
-        (2.0, 0.0, 0.0),
-        (3.0, 0.0, 0.0),
-        (3.0, 1.0, 0.0),
-        (2.0, 1.0, 0.0),
-        (2.5, 0.5, 1.0),
+        (0.5, 0.5, 1.0),
+        (0.5, -1.0, 0.25),
     )
     nodes = [Node(xyz) for xyz in coords]
-    celltypes = Union{Tetra4_t, Pyra5_t}[Tetra4_t(), Pyra5_t()]
-    cell2node = Connectivity([4, 5], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    celltypes = Union{Pyra5_t, Tetra4_t}[Pyra5_t(), Tetra4_t()]
+    cell2node = Connectivity([5, 4], [1, 2, 3, 4, 5, 1, 2, 5, 6])
     return Mesh(nodes, celltypes, cell2node)
 end
 
