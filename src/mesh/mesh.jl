@@ -348,13 +348,7 @@ end
     if isnothing(bc_names)
         return build_mesh(nodes, celltypes, cell2nodes; kwargs...)
     end
-    return build_mesh_from_legacy_boundaries(
-        nodes,
-        celltypes,
-        cell2nodes,
-        bc_names;
-        kwargs...,
-    )
+    return build_mesh_from_legacy_boundaries(nodes, celltypes, cell2nodes, bc_names; kwargs...)
 end
 
 """
@@ -595,164 +589,49 @@ function face_storage_type(::Type{E}) where {E}
     return isconcretetype(E) ? eltype(facetypes(E)) : AbstractEntityType
 end
 
-"""
-    _FaceBuilder{T, FT}
-
-Accumulators filled while walking the cells of a mesh (see [`_build_faces!`](@ref)).
-
-`dict_faces` maps the node set of a face to its (one-based) face number, so that
-a face shared by two cells is created once. `c2f_indices`, `f2c_indices` and
-`f2n_indices` are the connectivities under construction, and `face_types` holds
-the entity type of each created face (element type `FT`, see
-[`face_storage_type`](@ref)).
-"""
-struct _FaceBuilder{T, FT}
-    dict_faces::Dict{Set{T}, T}
-    c2f_indices::Vector{Vector{T}}
-    f2c_indices::Vector{SVector{2, T}}
-    f2n_indices::Vector{Vector{T}}
-    face_types::Vector{FT}
-end
-
-function _FaceBuilder(::Type{T}, ::Type{FT}, ncells) where {T, FT}
-    return _FaceBuilder{T, FT}(
-        Dict{Set{T}, T}(),
-        [T[] for _ in 1:ncells],
-        Vector{SVector{2, T}}(),
-        Vector{Vector{T}}(),
-        Vector{FT}(),
-    )
-end
-
-"""
-    _add_cell_faces!(builder, cell, c2n, icell)
-
-Append, in `faces2nodes(cell)` order, the faces of one cell to `builder`.
-
-`c2n` is the node slice of the cell. The face-to-node tuples are rebuilt from
-the cell node tuple (`f2n_from_c2n` on an `NTuple`) so that every face size is
-known from the type of `cell`: that is what keeps the face construction
-inferable when `celltypes` holds a `Union` of cell types. A face already known
-by `builder` is shared, and the current cell becomes its second (right) cell.
-"""
-@inline function _add_cell_faces!(
-    builder::_FaceBuilder{T},
-    cell::AbstractEntityType,
-    c2n,
-    icell::Int,
-) where {T}
-    faces = f2n_from_c2n(cell, ntuple(k -> c2n[k], Val(nnodes(cell))))
-    ftypes = facetypes(cell)
-    for (j, f2n) in enumerate(faces)
-        key = Set(f2n)
-        iface = get(builder.dict_faces, key, zero(T))
-        if iface == zero(T)
-            # New face: the current cell is its first (left) cell.
-            push!(builder.f2c_indices, SVector{2, T}(convert(T, icell), zero(T)))
-            push!(builder.face_types, ftypes[j])
-            push!(builder.f2n_indices, collect(f2n))
-            push!(builder.c2f_indices[icell], length(builder.f2c_indices))
-            builder.dict_faces[key] = convert(T, length(builder.f2c_indices))
-        else
-            # Shared face: record the second (right) cell.
-            builder.f2c_indices[iface] =
-                SVector{2, T}(builder.f2c_indices[iface][1], convert(T, icell))
-            push!(builder.c2f_indices[icell], iface)
-        end
-    end
-    return nothing
-end
-
-"""
-    _build_face_indices!(builder, celltypes, c2n_indices)
-
-Size `builder` for the faces of all cells, then walk the cells and append their
-faces, dispatching on the concrete cell type.
-
-`celltypes` may hold a `Union` of cell types (mixed sections). The walk is
-unrolled per member of that `Union` at compile time, because each
-[`_add_cell_faces!`](@ref) call must see a concrete cell type to keep the face
-sizes static. A generated function is used so that the list of members comes
-from the element type instead of being repeated here and going stale. This
-keeps the face construction statically dispatched, which `JuliaC --trim` needs;
-a runtime `isa` chain over a hand-written list of types would still be inferred
-as a dynamic call.
-"""
-@generated function _build_face_indices!(
-    builder::_FaceBuilder{T, FT},
-    celltypes::Vector{E},
-    c2n_indices,
-) where {T, FT, E}
-    types = E isa Union ? Base.uniontypes(E) : Any[E]
-    all(isconcretetype, types) || error(
-        "_build_face_indices! requires a concrete cell type or a Union of concrete types, " *
-        "got $E (Mesh converts the cell types with convert_to_vector_of_union)",
-    )
-    # `if _c isa T; <body>; continue; end` for every member of the Union
-    dispatch(body) = map(types) do U
-        :(
-            if _c isa $U
-                $(body(U))
-                continue
-            end
-        )
-    end
-    count_faces = dispatch(U -> :(total += nfaces($U())))
-    add_faces = dispatch(U -> :(_add_cell_faces!(builder, $U(), _c2n, i)))
-    return quote
-        total = 0
-        for _c in celltypes
-            $(count_faces...)
-            error("_build_face_indices!: unsupported cell type")
-        end
-        sizehint!(builder.f2c_indices, total)
-        for (i, (_c, _c2n)) in enumerate(zip(celltypes, c2n_indices))
-            $(add_faces...)
-            error("_build_face_indices!: unsupported cell type")
-        end
-        return nothing
-    end
-end
-
-"""
-    _build_faces!(c2n, celltypes) -> (face_types, c2f, f2c, f2n)
-
-Build the face connectivities of a mesh from its cell-to-node connectivity.
-
-Faces are numbered in the order they are met while walking the cells, and each
-cell lists its faces in `faces2nodes` order, so a face shared by two cells is
-owned by the first cell. `celltypes` may mix cell types (a `Union` element type),
-which is the common case for read meshes.
-"""
 function _build_faces!(c2n::MeshConnectivity, celltypes::Vector{E}) where {E}
     c2n_indices = indices(c2n)
     T = eltype(c2n_indices)
-    builder = _FaceBuilder(T, face_storage_type(E), length(celltypes))
-    _build_face_indices!(builder, celltypes, c2n_indices)
+    #build face->cell connectivity
+    dict_faces = Dict{Set{T}, T}()
+    c2f_indices = [T[] for i in 1:length(celltypes)]
+    f2c_indices = Vector{SVector{2, T}}()
+    f2n_indices = Vector{Vector{T}}()
+    face_types = Vector{face_storage_type(E)}()
+    sizehint!(f2c_indices, sum(nfaces, celltypes))
+    nface = zero(T)
+    for (i, (_c, _c2n)) in enumerate(zip(celltypes, c2n_indices))
+        for (j, _f2n) in enumerate(f2n_from_c2n(_c, _c2n))
+            if !haskey(dict_faces, Set(_f2n))
+                #create a new face
+                push!(f2c_indices, SVector{2, T}(i::T, zero(T)))
+                push!(face_types, facetypes(_c)[j])
+                push!(f2n_indices, _f2n)
+                nface += 1
+                dict_faces[Set(_f2n)] = nface
+                push!(c2f_indices[i], nface)
+            else
+                iface = get(dict_faces, Set(_f2n), 0)
+                f2c_indices[iface] = [f2c_indices[iface][1], i]
+                push!(c2f_indices[i], iface)
+            end
+        end
+    end
     c2f = MeshConnectivity(
         :cell,
         :face,
-        Connectivity(
-            [length(a) for a in builder.c2f_indices],
-            reduce(vcat, builder.c2f_indices),
-        ),
+        Connectivity([length(a) for a in c2f_indices], reduce(vcat, c2f_indices)),
     )
-    numIndices = [sum(i -> i > zero(eltype(a)) ? 1 : 0, a) for a in builder.f2c_indices]
-    _indices = [
-        builder.f2c_indices[i][j] for i in eachindex(builder.f2c_indices) for
-        j in 1:numIndices[i]
-    ]
+    numIndices = [sum(i -> i > zero(eltype(a)) ? 1 : 0, a) for a in f2c_indices]
+    _indices = [f2c_indices[i][j] for i in eachindex(f2c_indices) for j in 1:numIndices[i]]
     f2c = MeshConnectivity(:face, :cell, Connectivity(numIndices, _indices))
     f2n = MeshConnectivity(
         :face,
         :node,
-        Connectivity(
-            [length(a) for a in builder.f2n_indices],
-            reduce(vcat, builder.f2n_indices),
-        ),
+        Connectivity([length(a) for a in f2n_indices], reduce(vcat, f2n_indices)),
     )
 
-    return builder.face_types, c2f, f2c, f2n
+    return face_types, c2f, f2c, f2n
 end
 
 """

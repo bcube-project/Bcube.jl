@@ -37,29 +37,40 @@ function @main(args::Vector{String})
         report(name, faces)
     end
 
-    # `small_rectangle` is all quads: also build meshes whose cell type vector is
-    # a `Union` (as read meshes are), so that the trimming checks compile the
-    # mixed face construction. Face numbering is the documented one: faces are
-    # created in cell order, a shared face being owned by the first cell.
+    # Check the face numbering and adjacency of two first-order cell types.
     mixed = small_mixed_mesh()
     mixed_c2f = Bcube.connectivities_indices(mixed, :c2f)
     mixed_f2n = Bcube.connectivities_indices(mixed, :f2n)
     mixed_f2c = Bcube.connectivities_indices(mixed, :f2c)
     @assert ncells(mixed) == 2 && Bcube.nfaces(mixed) == 6
     @assert mixed_c2f[1] == [1, 2, 3, 4] && mixed_c2f[2] == [5, 6, 2]
-    @assert length(mixed_f2c[2]) == 2  # the quad and the triangle share face 2
+    @assert mixed_f2c[2] == [1, 2]
     for face in 1:6
         report("mixed face nodes " * string(face), mixed_f2n[face])
         report("mixed face cells " * string(face), mixed_f2c[face])
     end
 
-    # Same idea with mixed face arities: a tetrahedron gives triangles, the
-    # pyramid gives triangles and one quad.
+    quadratic = small_quadratic_mixed_mesh()
+    quadratic_f2n = Bcube.connectivities_indices(quadratic, :f2n)
+    quadratic_f2c = Bcube.connectivities_indices(quadratic, :f2c)
+    @assert Bcube.nfaces(quadratic) == 6
+    @assert quadratic_f2n[2] == [2, 3, 7] && quadratic_f2c[2] == [1, 2]
+    for face in 1:6
+        @assert length(quadratic_f2n[face]) == 3
+        report("quadratic face nodes " * string(face), quadratic_f2n[face])
+    end
+    report("quadratic shared face cells", quadratic_f2c[2])
+
+    # The first-order pyramid and tetrahedron meet at a triangular face.
     arity = mixed_arity_mesh()
     arity_f2n = Bcube.connectivities_indices(arity, :f2n)
-    @assert ncells(arity) == 2 && Bcube.nfaces(arity) == 9
-    for face in 1:9
+    arity_f2c = Bcube.connectivities_indices(arity, :f2c)
+    @assert ncells(arity) == 2 && Bcube.nfaces(arity) == 8
+    @assert length(arity_f2n[1]) == 4
+    @assert arity_f2n[2] == [1, 2, 5] && arity_f2c[2] == [1, 2]
+    for face in 1:8
         report("mixed arity face nodes " * string(face), arity_f2n[face])
     end
+    report("mixed arity shared face cells", arity_f2c[2])
     return 0
 end
