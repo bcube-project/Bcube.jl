@@ -189,10 +189,13 @@ function apply_dirichlet_to_matrix!(
             end,
         N,
     )
-    _mat = map(copy ∘ transpose, matrices)
-    _apply_dirichlet!(_mat, callbacks, U, V, mesh)
-    for (m, _m) in zip(matrices, _mat)
-        m .= transpose(_m)
+    transposed_matrices = map(matrices) do matrix
+        transposed = similar(matrix, size(matrix, 2), size(matrix, 1))
+        transpose!(transposed, matrix)
+    end
+    _apply_dirichlet!(transposed_matrices, callbacks, U, V, mesh)
+    for (matrix, transposed) in zip(matrices, transposed_matrices)
+        transpose!(matrix, transposed)
     end
     nothing
 end
@@ -256,7 +259,7 @@ function _apply_dirichlet!(
         f_t_lazy = get_dirichlet_values(U, bndTag)(t)
 
         # Build BoundaryFaceDomain for this boundary tag
-        bndDomain = BoundaryFaceDomain(_mesh, String(bndTag))
+        bndDomain = BoundaryFaceDomain(_mesh, bndTag)
 
         # Loop over the faces of the boundary using foreach_element
         foreach_element(bndDomain) do fInfo, _, _

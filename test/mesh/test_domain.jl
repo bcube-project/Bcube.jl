@@ -177,6 +177,14 @@
                 PeriodicBCType(Translation(SA[-2l, 0.0]), ("East",), ("West",))
             periodicBCType_y =
                 PeriodicBCType(Translation(SA[0.0, 2l]), ("South",), ("North",))
+            @test isbits(periodicBCType_x)
+            @test Bcube.labels_master(periodicBCType_x) === (Bcube.BoundaryName("East"),)
+            @test Bcube.labels_slave(periodicBCType_x) === (Bcube.BoundaryName("West"),)
+            @test_throws ArgumentError PeriodicBCType(
+                Translation(SA[-2l, 0.0]),
+                "East",
+                repeat("é", 17),
+            )
             Γ_perio_x = BoundaryFaceDomain(mesh, periodicBCType_x)
             Γ_perio_y = BoundaryFaceDomain(mesh, periodicBCType_y)
             for Γ in (Γ_perio_x, Γ_perio_y)

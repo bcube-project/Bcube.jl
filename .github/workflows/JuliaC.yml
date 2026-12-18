@@ -1,0 +1,20 @@
+name: JuliaC CPU trimming
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  trimming:
+    runs-on: ubuntu-latest
+    env:
+      JULIA_NUM_PRECOMPILE_TASKS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.13.3'
+          arch: x64
+      - name: Compare Julia and JuliaC
+        run: julia --startup-file=no test/juliac/run.jl

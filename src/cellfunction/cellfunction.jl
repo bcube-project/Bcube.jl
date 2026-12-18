@@ -234,16 +234,17 @@ Return a [`CellFunction`](@ref) defined on a `PhysicalDomain`.
 Using a `Val` to prescribe the size of a `PhysicalFunction` is
 recommended to improve type-stability and performance.
 """
+PhysicalFunction(f::F) where {F <: Function} = PhysicalFunction(f, Val(1))
+
 function PhysicalFunction(
-    f::Function,
-    size::Union{Integer, Tuple{Integer, Vararg{Integer}}} = 1,
-)
-    CellFunction(f, PhysicalDomain(), Val(size))
+    f::F,
+    size::Union{Integer, Tuple{Integer, Vararg{Integer}}},
+) where {F <: Function}
+    PhysicalFunction(f, Val(size))
 end
 
-function PhysicalFunction(f::Function, s::Val{size}) where {size}
-    CellFunction(f, PhysicalDomain(), s)
-end
+PhysicalFunction(f::F, ::Val{size}) where {F <: Function, size} =
+    CellFunction{PhysicalDomain, size, F}(f)
 
 """
     ReferenceFunction(f::Function, [size::Union{Integer, Tuple{Integer, Vararg{Integer}}} = 1])

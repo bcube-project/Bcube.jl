@@ -12,6 +12,28 @@
         @test Bcube.materialize(f_diri_t, cPoint) == 3.0
     end
 
+    @testset "Dirichlet boundary names" begin
+        mesh = one_cell_mesh(:line)
+        fSpace = FunctionSpace(:Lagrange, 1)
+        time_function = t -> PhysicalFunction(x -> t)
+        data = Dict{String, Any}("xmax" => time_function, "xmin" => 3.0)
+        U = TrialFESpace(fSpace, mesh, data)
+        names = Bcube.get_dirichlet_boundary_tags(U)
+
+        @test names isa Vector{Bcube.BoundaryName}
+        @test names == Bcube.get_dirichlet_boundary_tags(TestFESpace(U))
+        @test Bcube.get_dirichlet_values(U, "xmax") === time_function
+        xmin = Bcube.static_boundary_name("xmin")
+        cPoint = Bcube.CellPoint([0.0], Bcube.CellInfo(mesh, 1), Bcube.ReferenceDomain())
+        @test Bcube.materialize(Bcube.get_dirichlet_values(U, xmin)(0.0), cPoint) == 3.0
+
+        @test_throws AssertionError TrialFESpace(fSpace, mesh, Dict("unknown" => 0.0))
+
+        empty_names = Bcube.get_dirichlet_boundary_tags(TrialFESpace(fSpace, mesh))
+        @test empty_names isa Vector{Bcube.BoundaryName}
+        @test isempty(empty_names)
+    end
+
     @testset "Sparsity pattern" begin
         # The test consists in assembling the ~most complex bilinear form possible
         # and to check that the non-zeros elements are all in the "built" sparsity
