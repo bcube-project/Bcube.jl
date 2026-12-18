@@ -18,30 +18,33 @@ function var_on_vertices(f::AbstractLazy, mesh::Mesh)
 end
 
 function _var_on_vertices!(values, f::AbstractLazy, mesh::Mesh)
-    # Alias
-    c2n = connectivities_indices(mesh, :c2n)
-    cellTypes = cells(mesh)
-
     # Number of contributions per nodes
     ncontributions = zeros(Int, nnodes(mesh))
 
-    # Loop over cells
-    for icell in 1:ncells(mesh)
-        # Cell information
-        ctype = cellTypes[icell]
-        cshape = shape(ctype)
-        _c2n = c2n[icell]
-        cnodes = get_nodes(mesh, _c2n)
-        cInfo = CellInfo(icell, ctype, cnodes)
+    # Loop over the cells grouped by element type, the way `foreach_element`
+    # does: the subdomains sharing a tag are traversed together, so the cell type
+    # is a compile-time constant and `SubDomainIterator`/`_get_cellinfo` build the
+    # connectivity with `c2n[icell, Val(N)]`. The nodes are then read with the
+    # `SVector` method of `get_nodes`, so no `SubArray` view of the connectivity
+    # is ever built.
+    domain = CellDomain(mesh)
+    for subdomains in DomainIteratorByTags(domain)
+        for subdomain in subdomains
+            for cInfo in SubDomainIterator(domain, subdomain)
+                # Cell information
+                cshape = shape(celltype(cInfo))
+                _c2n = get_nodes_index(cInfo)
 
-        # Materialize function on CellInfo
-        _f = materialize(f, cInfo)
+                # Materialize function on CellInfo
+                _f = materialize(f, cInfo)
 
-        # Loop over the cell nodes (in ref element)
-        for (inode, ξ) in zip(_c2n, get_coords(cshape))
-            cPoint = CellPoint(ξ, cInfo, ReferenceDomain())
-            ncontributions[inode] += 1
-            values[inode, :] .+= materialize(_f, cPoint)
+                # Loop over the cell nodes (in ref element)
+                for (inode, ξ) in zip(_c2n, get_coords(cshape))
+                    cPoint = CellPoint(ξ, cInfo, ReferenceDomain())
+                    ncontributions[inode] += 1
+                    values[inode, :] .+= materialize(_f, cPoint)
+                end
+            end
         end
     end
 
@@ -67,20 +70,18 @@ function var_on_centers(f::AbstractLazy, mesh::AbstractMesh)
 end
 
 function _var_on_centers!(values, f::AbstractLazy, mesh::AbstractMesh)
-    # Alias
-    c2n = connectivities_indices(mesh, :c2n)
-    celltypes = cells(mesh)
+    # Loop over the cells grouped by element type (see `_var_on_vertices!`)
+    domain = CellDomain(mesh)
+    for subdomains in DomainIteratorByTags(domain)
+        for subdomain in subdomains
+            for cInfo in SubDomainIterator(domain, subdomain)
+                _f = materialize(f, cInfo)
 
-    # Loop over cells
-    for icell in 1:ncells(mesh)
-        ctype = celltypes[icell]
-        cnodes = get_nodes(mesh, c2n[icell])
-        cInfo = CellInfo(icell, ctype, cnodes)
-        _f = materialize(f, cInfo)
-
-        ξc = center(shape(celltypes[icell]))
-        cPoint = CellPoint(ξc, cInfo, ReferenceDomain())
-        values[icell, :] .= materialize(_f, cPoint)
+                ξc = center(shape(celltype(cInfo)))
+                cPoint = CellPoint(ξc, cInfo, ReferenceDomain())
+                values[cellindex(cInfo), :] .= materialize(_f, cPoint)
+            end
+        end
     end
 end
 
