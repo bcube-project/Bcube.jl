@@ -340,8 +340,14 @@ function __assemble_bilinear!(
     trial_components = map(tuple, component_indices, get_fespace(U))
     test_components = map(tuple, component_indices, get_fespace(V))
 
-    return fold_component_offsets(offset, trial_components) do trial_offset, (trial_index, trial_space)
-        fold_component_offsets(trial_offset, test_components) do test_offset, (test_index, test_space)
+    return fold_component_offsets(
+        offset,
+        trial_components,
+    ) do trial_offset, (trial_index, trial_space)
+        fold_component_offsets(
+            trial_offset,
+            test_components,
+        ) do test_offset, (test_index, test_space)
             assemble_bilinear_by_singleFE!(
                 I,
                 J,
@@ -370,7 +376,11 @@ the next component. Recursion keeps the concrete component type at each call.
 """
 @inline fold_component_offsets(assemble, offset::Int, ::Tuple{}) = offset
 
-@inline function fold_component_offsets(assemble::F, offset::Int, components::Tuple) where {F}
+@inline function fold_component_offsets(
+    assemble::F,
+    offset::Int,
+    components::Tuple,
+) where {F}
     next_offset = assemble(offset, first(components))
     return fold_component_offsets(assemble, next_offset, Base.tail(components))
 end

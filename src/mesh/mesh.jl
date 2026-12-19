@@ -348,7 +348,13 @@ end
     if isnothing(bc_names)
         return build_mesh(nodes, celltypes, cell2nodes; kwargs...)
     end
-    return build_mesh_from_legacy_boundaries(nodes, celltypes, cell2nodes, bc_names; kwargs...)
+    return build_mesh_from_legacy_boundaries(
+        nodes,
+        celltypes,
+        cell2nodes,
+        bc_names;
+        kwargs...,
+    )
 end
 
 """

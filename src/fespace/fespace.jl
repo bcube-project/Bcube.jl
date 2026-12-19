@@ -318,7 +318,10 @@ end
 end
 
 function TrialFESpace(feSpace::AbstractSingleFESpace{S}, dirichletValues) where {S}
-    return TrialFESpace{S, typeof(feSpace), typeof(dirichletValues)}(feSpace, dirichletValues)
+    return TrialFESpace{S, typeof(feSpace), typeof(dirichletValues)}(
+        feSpace,
+        dirichletValues,
+    )
 end
 
 function TrialFESpace(
@@ -332,7 +335,12 @@ function TrialFESpace(
     TrialFESpace(fSpace, mesh, dirichlet; isContinuous = type == :continuous, kwargs...)
 end
 
-@inline function TrialFESpace(fSpace::AbstractFunctionSpace, mesh::AbstractMesh, type::Symbol; kwargs...)
+@inline function TrialFESpace(
+    fSpace::AbstractFunctionSpace,
+    mesh::AbstractMesh,
+    type::Symbol;
+    kwargs...,
+)
     @assert type ∈ (:continuous, :discontinuous) "Invalid variable type. Must be ':continuous' or ':discontinuous'"
     return TrialFESpace(fSpace, mesh; isContinuous = type == :continuous, kwargs...)
 end
@@ -380,8 +388,9 @@ function get_dirichlet_values(feSpace::TrialFESpace, name::BoundaryName)
     return get_dirichlet_values(feSpace)[position]
 end
 
-get_dirichlet_values(feSpace::TrialFESpace, name::String) =
+function get_dirichlet_values(feSpace::TrialFESpace, name::String)
     get_dirichlet_values(feSpace, static_boundary_name(name))
+end
 
 """
 A TestFESpace is basically a SingleFESpace plus other attributes (related to boundary conditions)
@@ -425,7 +434,9 @@ function TestFESpace(
     return TestFESpace(feSpace)
 end
 
-TestFESpace(feSpace::AbstractSingleFESpace{S}) where {S} = TestFESpace{S, typeof(feSpace)}(feSpace)
+function TestFESpace(feSpace::AbstractSingleFESpace{S}) where {S}
+    TestFESpace{S, typeof(feSpace)}(feSpace)
+end
 TestFESpace(trialFESpace::TrialFESpace) = TestFESpace(parent(trialFESpace))
 
 const TrialOrTest{S, FE} = Union{TrialFESpace{S, FE}, TestFESpace{S, FE}}

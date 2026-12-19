@@ -13,7 +13,8 @@ function check_groups(label, domain, types, sizes)
     @assert length(groups) == length(types) == length(sizes)
     for index in eachindex(groups)
         group = groups[index]
-        @assert get_element_type(group) == types[index]
+        # Entity types are singleton values, so identity also checks the tuple layout.
+        @assert get_element_type(group) === types[index]
         indices = get_indices(group)
         @assert length(indices) == sizes[index]
         report(label * " " * string(index), indices)

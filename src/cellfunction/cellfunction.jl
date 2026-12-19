@@ -243,8 +243,9 @@ function PhysicalFunction(
     PhysicalFunction(f, Val(size))
 end
 
-PhysicalFunction(f::F, ::Val{size}) where {F <: Function, size} =
+function PhysicalFunction(f::F, ::Val{size}) where {F <: Function, size}
     CellFunction{PhysicalDomain, size, F}(f)
+end
 
 """
     ReferenceFunction(f::Function, [size::Union{Integer, Tuple{Integer, Vararg{Integer}}} = 1])

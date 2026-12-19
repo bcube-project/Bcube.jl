@@ -209,11 +209,8 @@ function build_subdomains_periodic_by_facetypes(mesh, perio_cache)
     F, C = eltype(bnd_ftypes), eltype(celltypes)
     types = Vector{Tuple{F, C, C}}(undef, length(indices))
     for index in indices
-        types[index] = (
-            bnd_ftypes[index],
-            celltypes[bnd_f2c[index, 1]],
-            celltypes[bnd_f2c[index, 2]],
-        )
+        types[index] =
+            (bnd_ftypes[index], celltypes[bnd_f2c[index, 1]], celltypes[bnd_f2c[index, 2]])
     end
     return group_subdomains(types, indices)
 end
