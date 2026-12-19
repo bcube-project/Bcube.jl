@@ -83,7 +83,8 @@ Return the stored offsets, including the final offset one past the last index.
 @propagate_inbounds Base.getindex(c::Connectivity, i) = view(c.indices, axes(c, i))
 function Base.getindex(c::Connectivity, i, ::Val{N}) where {N}
     @assert length(c, i) == N "invalid length (length(c,i)!=N)"
-    SVector{N}(c[i])
+    indices = c[i]
+    return SVector{N, eltype(c)}(ntuple(j -> @inbounds(indices[j]), Val(N)))
 end
 
 @inline minsize(c::Connectivity) = c.minsize
