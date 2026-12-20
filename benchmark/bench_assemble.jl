@@ -5,11 +5,8 @@ using LinearAlgebra
 using SparseArrays
 using Bcube
 
-suite = BenchmarkGroup()
-
-function basic_bilinear()
+function basic_bilinear(degree)
     suite = BenchmarkGroup()
-    degree = 1
     degquad = 2 * degree + 1
     mesh = rectangle_mesh(251, 11; xmax = 1.0, ymax = 0.1)
     Uspace = TrialFESpace(FunctionSpace(:Lagrange, degree), mesh; size = 2)
@@ -30,10 +27,9 @@ end
 
 avg(u) = 0.5 * (side⁺(u) + side⁻(u))
 
-function poisson_dg()
+function poisson_dg(degree)
     suite = BenchmarkGroup()
 
-    degree = 3
     degree_quad = 2 * degree + 1
     γ = degree * (degree + 1)
     n = 4
@@ -96,8 +92,12 @@ function poisson_dg()
 end
 
 suite = BenchmarkGroup()
-suite["basic bilinear"] = basic_bilinear()
-suite["poisson DG"] = poisson_dg()
+suite["basic bilinear"] = BenchmarkGroup()
+suite["poisson DG"] = BenchmarkGroup()
+for degree in 1:3
+    suite["basic bilinear"]["P$degree"] = basic_bilinear(degree)
+    suite["poisson DG"]["P$degree"] = poisson_dg(degree)
+end
 
 end  # module
 
