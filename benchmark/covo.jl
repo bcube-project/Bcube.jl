@@ -255,8 +255,8 @@ const Δt = CFL * 2 * l / (nx - 1) / ((1 + β) * U₀ + c₀) / (2 * degree + 1)
 const nout = 100 # Number of time steps to save
 const nite = Int(floor(nperiod * 2 * l / (U₀ * Δt))) + 1
 
-function run_covo()
-    println("Starting run_covo...")
+function prepare_covo(nx, ny, degree)
+    degquad = 2 * degree + 1
 
     # Build mesh
     mesh = rectangle_mesh(
@@ -308,17 +308,23 @@ function run_covo()
     params = (dΩ = dΩ, dΓ = dΓ, dΓ_perio_x = dΓ_perio_x, dΓ_perio_y = dΓ_perio_y)
 
     # Init solution
-    t = 0.0
-
     covo!(u, dΩ)
 
     # cache mass matrices
     cache = (mass = factorize(Bcube.build_mass_matrix(U, V, dΩ)),)
 
+    return u, U, V, params, cache
+end
+
+function run_covo()
+    println("Starting run_covo...")
+    u, U, V, params, cache = prepare_covo(nx, ny, degree)
     if get(ENV, "BenchmarkMode", "false") == "true" #hide
         return u, U, V, params, cache
     end
 
+    mesh = Bcube.get_mesh(Bcube.get_domain(params.dΩ))
+    t = 0.0
     # Time loop
     for i in 1:nite
         println("")

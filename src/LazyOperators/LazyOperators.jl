@@ -24,6 +24,7 @@ import Base:
     materialize
 
 using LinearAlgebra
+using StaticArrays: StaticArray
 import LinearAlgebra: dot, transpose, tr
 
 export AbstractLazy

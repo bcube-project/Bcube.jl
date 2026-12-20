@@ -60,6 +60,20 @@ This method is implemented recursively to help inference and improve performance
 end
 @inline _tuplemap(f::F, ::Vararg{Tuple{}, N}) where {F, N} = ()
 
+# Index long numeric tuples directly to avoid constructing their successive tails.
+# An explicit first element keeps the empty-tuple base case unambiguous.
+function _tuplemap(f::F, a::Tuple{T, Vararg{T, N}}) where {F <: Function, T <: Number, N}
+    return ntuple(i -> f(a[i]), Val(N + 1))
+end
+
+function _tuplemap(
+    f::F,
+    a::Tuple{T, Vararg{T, N}},
+    b::Tuple{S, Vararg{S, N}},
+) where {F <: Function, T <: Number, S <: Number, N}
+    return ntuple(i -> f(a[i], b[i]), Val(N + 1))
+end
+
 # _first(a::NTuple{N}, b::Vararg{NTuple{N}}) where {N} = (first(a), _first(b)...)
 # _tail(a::NTuple{N}, b::Vararg{NTuple{N}}) where {N} = (first(a), _first(b)...)
 # function _tuplemap(f::F, t1::Tuple{Vararg{Any, N}}, t2::Tuple{Vararg{Any, N}}) where {F, N}
@@ -160,6 +174,13 @@ end
 @generated function _map_over(f::F, a::NTuple{N}, b::NTuple{N}) where {F <: Function, N}
     gen_map_over_two_tuples(f, N, a, b)
 end
+function _map_over(
+    f::F,
+    a::Tuple{T, Vararg{T, N}},
+) where {F <: Function, T <: StaticArray, N}
+    return ntuple(i -> f(a[i]), Val(N + 1))
+end
+
 function _map_over(f::F, a::Vararg{Tuple, N}) where {F <: Function, N}
     _heads = Base.heads(a...)
     _tails = Base.tails(a...)
