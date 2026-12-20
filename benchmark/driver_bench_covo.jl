@@ -1,12 +1,12 @@
-function run_covo()
+function run_covo(degree)
     suite = BenchmarkGroup()
 
     # alias
-    u, U, V, params, cache = Covo.run_covo()
+    u, U, V, params, cache = Covo.prepare_covo(Covo.nx, Covo.ny, degree)
     dΓ = params.dΓ
     dΩ = params.dΩ
     nΓ = Covo.Bcube.get_face_normals(dΓ)
-    Δt = Covo.Δt
+    Δt = Covo.Δt * (2 * Covo.degree + 1) / (2 * degree + 1)
 
     l_vol(v) = Covo.Bcube.∫(Covo.flux_Ω(u, v))dΩ
     l_Γ(v) = Covo.Bcube.∫(Covo.flux_Γ(u, v, nΓ))dΓ

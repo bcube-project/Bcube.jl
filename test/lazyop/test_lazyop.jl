@@ -5,6 +5,28 @@
     args = (("a", "b", 5, "d"), ("e", "f", 4, "h"))
     @test Bcube.LazyOperators._map_over(*, args...) == ("ae", "bf", 20, "dh")
 
+    @testset "MapOver" begin
+        import Bcube.LazyOperators: MapOver, map_over, unwrap
+
+        @test unwrap(map_over(identity, MapOver())) === ()
+        @test unwrap(map_over(+, MapOver(), MapOver())) === ()
+        for n in (1, 81)
+            numbers = MapOver(ntuple(identity, n))
+            halves = MapOver(ntuple(i -> Float64(i) / 2, n))
+            vectors = MapOver(ntuple(i -> SVector(i, -i), n))
+            matrices = MapOver(ntuple(i -> SMatrix{2, 2}(0, i, -i, 0), n))
+
+            @test unwrap(map_over(-, numbers)) === ntuple(i -> -i, n)
+            @test unwrap(map_over(-, numbers, halves)) === ntuple(i -> i / 2, n)
+            @test unwrap(map_over(last, vectors)) === ntuple(i -> -i, n)
+            @test unwrap(map_over(m -> m[2, 1], matrices)) === ntuple(identity, n)
+        end
+
+        @test unwrap(map_over(identity, MapOver(2, "three"))) === (2, "three")
+        blocks = MapOver(MapOver(1, 2), MapOver(3))
+        @test map(unwrap, unwrap(map_over(-, blocks))) === ((-1, -2), (-3,))
+    end
+
     @testset "LazyWrap" begin
         import Bcube.LazyOperators: LazyWrap, get_args, materialize, unwrap
 

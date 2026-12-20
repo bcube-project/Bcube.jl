@@ -1,34 +1,22 @@
-module BenchCovo_Quad
+module BenchCovo
 
-using StaticArrays
 using BenchmarkTools
 
-ENV["BenchmarkMode"] = "true"
-
-include("./covo.jl")
+withenv("BenchmarkMode" => "true") do
+    include("./covo.jl")
+end
 include("./driver_bench_covo.jl")
 
-suite = run_covo()
+suite = BenchmarkGroup()
+for (label, mesh_config) in (("Quad", "quad"), ("TriQuad", "triquad"))
+    group = suite[label] = BenchmarkGroup()
+    withenv("BenchmarkMode" => "true", "MeshConfig" => mesh_config) do
+        for degree in 1:3
+            group["P$degree"] = run_covo(degree)
+        end
+    end
+end
 
 end  # module
 
-module BenchCovo_TriQuad
-
-using StaticArrays
-using BenchmarkTools
-
-ENV["BenchmarkMode"] = "true"
-ENV["MeshConfig"] = "triquad"
-
-include("./covo.jl")
-include("./driver_bench_covo.jl")
-
-suite = run_covo()
-
-end  # module
-
-suiteCovo = BenchmarkGroup()
-suiteCovo["Quad"] = BenchCovo_Quad.suite
-suiteCovo["TriQuad"] = BenchCovo_TriQuad.suite
-
-suiteCovo
+BenchCovo.suite
