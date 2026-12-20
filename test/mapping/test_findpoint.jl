@@ -27,7 +27,7 @@
 
         # Closest strategy : a point outside the mesh falls back on the closest cell
         pf_closest = Bcube.PointFinder(mesh; strategy = Bcube.ClosestPointFinderStrategy())
-        @test isequal(Bcube.find_cell_index(pf_closest, [2.0, 0.5]), 3)
+        @test isequal(Bcube.find_cell_index(pf_closest, [2.0, 0.25]), 3)
     end
 
     @testset "find_cell_point" begin
