@@ -20,23 +20,26 @@ L’espace Lagrange P2 doit fonctionner sur `Tetra4_t` à géométrie affine et 
    par face avec sa frontière, et aucun à l’intérieur des faces ou du volume.
    Construire le mapping de `Tetra10_t` avec la base P2 et s’appuyer sur les
    méthodes génériques pour le Jacobien et l’inverse.
-3. **Documenter les formules et la numérotation.** Ajouter les fonctions de
-   forme et leurs gradients dans `docs/src/api/interpolation/function_space.md`.
-   Insérer sur cette page un schéma ASCII montrant les sommets 1 à 4 et les
-   milieux 5 à 10 sur leurs arêtes. Utiliser un bloc Markdown sans indication
-   de langage pour préserver l’alignement.
-   Ajouter sur la même page des schémas SVG pour tous les éléments de Lagrange
-   pris en charge. Pour chaque forme, montrer la numérotation locale des
-   nœuds et préciser comment elle dépend de l’ordre.
+3. **Documenter les formules et la numérotation.** Ajouter les fonctions de forme
+   et leurs gradients pour chaque forme et ordre pris en charge dans
+   `docs/src/api/interpolation/function_space.md`. Utiliser des formules
+   générales pour les familles d’ordre arbitraire. Dans chaque section,
+   ajouter un schéma SVG qui montre la numérotation locale des nœuds.
 4. **Vérifier.** Relancer les tests Lagrange, de mapping et d’entités, puis la
    suite complète avec `julia --project -e 'using Pkg; Pkg.test()'`.
    Mesurer avec `@allocated` les nouvelles méthodes P2 de `tetra.jl` et le
    mapping de `Tetra10_t` dans `mapping.jl`. Préparer les entrées hors mesure
    et appeler chaque méthode une première fois pour compiler la signature
    testée. Vérifier ensuite que chaque appel alloue zéro octet.
-   Générer la documentation HTML et contrôler l’alignement du schéma ASCII,
+   Générer la documentation HTML et contrôler le rendu des formules,
    l’affichage des SVG et la concordance de la numérotation avec
    `get_coords` et les fonctions `idof_by_*`.
+5. **Vérifier et signaler l’écart sur le prisme P2/P3.** Vérifier avec un cas
+   minimal que les indices renvoyés par `idof_by_vertex` pour les trois sommets
+   du haut correspondent à leurs coordonnées dans `get_coords`. Confirmer les
+   indices observés (4 à 6) et attendus (13 à 15 en P2, 31 à 33 en P3).
+   Ouvrir une issue GitHub dans `bcube-project/Bcube.jl` avec le cas minimal,
+   les résultats observés et attendus, et le commit testé.
 
 Les tests unitaires de référence ne couvrent pas le partage d’un degré de
 liberté d’arête entre deux tétraèdres.
