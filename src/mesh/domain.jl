@@ -479,6 +479,7 @@ end
 @inline celltype(c::CellInfo) = c.ctype
 @inline nodes(c::CellInfo) = c.nodes
 @inline get_nodes_index(c::CellInfo) = c.c2n
+get_element_nodes(c::CellInfo) = nodes(c)
 get_element_type(c::CellInfo) = celltype(c)
 get_element_index(c::CellInfo) = cellindex(c)
 
