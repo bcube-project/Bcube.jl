@@ -11,3 +11,11 @@ Pages   = ["mapping.jl"]
 Modules = [Bcube]
 Pages   = ["ref2phys.jl"]
 ```
+
+# Point finder
+```@docs
+Bcube.PointFinder
+Bcube.find_cell_index
+Bcube.find_cell_point
+Bcube.interpolate_at_point
+```
