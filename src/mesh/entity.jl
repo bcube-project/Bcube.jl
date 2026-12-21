@@ -269,7 +269,7 @@ end
 @inline function faces2nodes(::Type{Tetra10_t})
     ((1, 3, 2, 7, 6, 5), (1, 2, 4, 5, 9, 8), (2, 3, 4, 6, 10, 9), (3, 1, 4, 7, 8, 10))
 end
-@inline facetypes(::Type{Tetra10_t}) = (Tri6_t(), Tri6_t(), Tri6_t())
+@inline facetypes(::Type{Tetra10_t}) = (Tri6_t(), Tri6_t(), Tri6_t(), Tri6_t())
 
 #---- Hexa8 ----
 @inline nnodes(::Type{Hexa8_t}) = 8
@@ -465,16 +465,14 @@ function f2n_from_c2n(t, c2n::NTuple{N, T}) where {N, T}
     ntuple(i -> ntuple(j -> c2n[map_ref[i][j]], length(map_ref[i])), length(map_ref))
 end
 
-function f2n_from_c2n(t, c2n::AbstractVector)
+@inline function f2n_from_c2n(t, c2n::AbstractVector)
     @assert length(c2n) === nnodes(t) "Error : invalid number of nodes ($(length(c2n)) ≠ $(nnodes(t)))"
-    map_ref = faces2nodes(t)
-    #SVector{length(map_ref)}(ntuple(i -> SVector{length(map_ref[i])}(ntuple(j -> c2n[map_ref[i][j]] , length(map_ref[i]))) ,length(map_ref)))
-    ntuple(
-        i -> SVector{length(map_ref[i])}(
-            ntuple(j -> c2n[map_ref[i][j]], length(map_ref[i])),
-        ),
-        length(map_ref),
-    )
+    # Map each reference face directly so its tuple length remains inferable.
+    faces = map(faces2nodes(t)) do reference_face
+        face_nodes = map(index -> c2n[index], reference_face)
+        SVector{length(reference_face)}(face_nodes)
+    end
+    return Tuple(faces)
 end
 
 function cell_side(t::AbstractEntityType, c2n::AbstractVector, f2n::AbstractVector)

@@ -47,8 +47,9 @@ end
 
 function _check_connectivity(minsize, maxsize, offsets, indices)
     if offsets[end] - 1 ≠ length(indices)
-        @show offsets[end] - 1, length(indices)
-        error("Invalid offset range")
+        error(
+            "Invalid offset range: expected $(offsets[end] - 1) indices, got $(length(indices))",
+        )
     end
     for i in firstindex(offsets):(lastindex(offsets) - 1)
         offsets[i + 1] < offsets[i] ? error("Invalid offset ", i) : nothing
@@ -71,11 +72,19 @@ Base.size(c::Connectivity, i) = (length(c, i),)
     end
 end
 
+"""
+    get_offsets(connectivity::Connectivity)
+
+Return the stored offsets, including the final offset one past the last index.
+"""
+@inline get_offsets(connectivity::Connectivity) = connectivity.offsets
+
 @inline Base.getindex(c::Connectivity) = c.indices
 @propagate_inbounds Base.getindex(c::Connectivity, i) = view(c.indices, axes(c, i))
 function Base.getindex(c::Connectivity, i, ::Val{N}) where {N}
     @assert length(c, i) == N "invalid length (length(c,i)!=N)"
-    SVector{N}(c[i])
+    indices = c[i]
+    return SVector{N, eltype(c)}(ntuple(j -> @inbounds(indices[j]), Val(N)))
 end
 
 @inline minsize(c::Connectivity) = c.minsize

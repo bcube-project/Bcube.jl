@@ -18,23 +18,12 @@ function var_on_vertices(f::AbstractLazy, mesh::Mesh)
 end
 
 function _var_on_vertices!(values, f::AbstractLazy, mesh::Mesh)
-    # Alias
-    c2n = connectivities_indices(mesh, :c2n)
-    cellTypes = cells(mesh)
-
     # Number of contributions per nodes
     ncontributions = zeros(Int, nnodes(mesh))
 
-    # Loop over cells
-    for icell in 1:ncells(mesh)
-        # Cell information
-        ctype = cellTypes[icell]
-        cshape = shape(ctype)
-        _c2n = c2n[icell]
-        cnodes = get_nodes(mesh, _c2n)
-        cInfo = CellInfo(icell, ctype, cnodes)
-
-        # Materialize function on CellInfo
+    foreach_element(CellDomain(mesh)) do cInfo, _, _
+        cshape = shape(celltype(cInfo))
+        _c2n = get_nodes_index(cInfo)
         _f = materialize(f, cInfo)
 
         # Loop over the cell nodes (in ref element)
@@ -67,20 +56,12 @@ function var_on_centers(f::AbstractLazy, mesh::AbstractMesh)
 end
 
 function _var_on_centers!(values, f::AbstractLazy, mesh::AbstractMesh)
-    # Alias
-    c2n = connectivities_indices(mesh, :c2n)
-    celltypes = cells(mesh)
-
-    # Loop over cells
-    for icell in 1:ncells(mesh)
-        ctype = celltypes[icell]
-        cnodes = get_nodes(mesh, c2n[icell])
-        cInfo = CellInfo(icell, ctype, cnodes)
+    foreach_element(CellDomain(mesh)) do cInfo, _, _
         _f = materialize(f, cInfo)
 
-        ξc = center(shape(celltypes[icell]))
+        ξc = center(shape(celltype(cInfo)))
         cPoint = CellPoint(ξc, cInfo, ReferenceDomain())
-        values[icell, :] .= materialize(_f, cPoint)
+        values[cellindex(cInfo), :] .= materialize(_f, cPoint)
     end
 end
 

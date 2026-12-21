@@ -123,23 +123,23 @@ function _msh_to_bcube_mesh(
     )
     c2n = _c2n_gmsh2cgns(celltypes, c2n_gmsh)
 
-    # bnd conditions
-    _physical_names = filter(((tag, (dim, name)),) -> dim == _topodim - 1, physical_names)
-    bc_tags = keys(_physical_names)
-    bc_names = Dict(bc_tags .=> last.(values(_physical_names)))
-    bc_nodes = Dict(tag => Int[] for tag in bc_tags)
-    for (tags, nodes) in zip(elt_tags, elt_nodes) # we could loop only on elements of topodim (n-1)...
-        for tag in tags
-            if tag ∈ bc_tags
-                push!(bc_nodes[tag], nodes...)
-            end
+    # Physical identifiers are used only to associate Gmsh elements with names.
+    physical_boundaries =
+        filter(((tag, (dim, name)),) -> dim == _topodim - 1, physical_names)
+    bc_nodes = Dict{String, Vector{Int}}(
+        name => Int[] for (_, name) in values(physical_boundaries)
+    )
+    length(bc_nodes) == length(physical_boundaries) ||
+        throw(ArgumentError("Duplicate physical boundary name"))
+    for (tag, element_nodes) in zip(elt_tags, elt_nodes)
+        if haskey(physical_boundaries, tag)
+            _, name = physical_boundaries[tag]
+            append!(bc_nodes[name], map(i -> glo2loc_node_indices[i], element_nodes))
         end
     end
-    foreach(x -> unique!(x), values(bc_nodes)) # remove duplicates
-    bc_nodes =
-        Dict(tag => map(i -> glo2loc_node_indices[i], nodes) for (tag, nodes) in bc_nodes)
+    foreach(unique!, values(bc_nodes))
 
-    mesh = Mesh(nodes, celltypes, c2n; bc_nodes, bc_names)
+    mesh = Mesh(nodes, celltypes, c2n; bc_nodes)
 
     return mesh
 end

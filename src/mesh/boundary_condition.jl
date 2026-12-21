@@ -11,30 +11,44 @@ struct PeriodicBCType{T <: AbstractAffineTransformation, T2, T3, T4} <: Abstract
     tol::T4
 end
 @inline transformation(perio::PeriodicBCType) = perio.transformation
-@inline labels_master(perio::PeriodicBCType) = keys(perio.labels_master)
-@inline labels_slave(perio::PeriodicBCType) = keys(perio.labels_slave)
+@inline labels_master(perio::PeriodicBCType) = perio.labels_master
+@inline labels_slave(perio::PeriodicBCType) = perio.labels_slave
 @inline get_tolerance(perio::PeriodicBCType) = perio.tol
 
 function PeriodicBCType(
     transformation::AbstractAffineTransformation,
-    labelMaster::String,
-    labelSlave::String,
+    label_master::Union{String, BoundaryName},
+    label_slave::Union{String, BoundaryName},
     tol = 1e-9,
 )
-    PeriodicBCType(transformation, (labelMaster,), (labelSlave,), tol)
+    return PeriodicBCType(transformation, (label_master,), (label_slave,), tol)
 end
 
 function PeriodicBCType(
     transformation::AbstractAffineTransformation,
-    labelMaster::Tuple{String, Vararg{String, N}},
-    labelSlave::Tuple{String, Vararg{String, N}},
+    labels_master::Tuple{
+        Union{String, BoundaryName},
+        Vararg{Union{String, BoundaryName}, N},
+    },
+    labels_slave::Tuple{
+        Union{String, BoundaryName},
+        Vararg{Union{String, BoundaryName}, N},
+    },
     tol = 1e-9,
 ) where {N}
-    #labels are storeds as keys of a namedtuple to ensure that
-    #`PeriodicBCType` is `isbits`
-    _labelMaster = (; zip(map(Symbol, labelMaster), ntuple(identity, N + 1))...)
-    _labelSlave = (; zip(map(Symbol, labelSlave), ntuple(identity, N + 1))...)
-    PeriodicBCType(transformation, _labelMaster, _labelSlave, tol)
+    master = map(static_boundary_name, labels_master)
+    slave = map(static_boundary_name, labels_slave)
+    return PeriodicBCType{
+        typeof(transformation),
+        typeof(master),
+        typeof(slave),
+        typeof(tol),
+    }(
+        transformation,
+        master,
+        slave,
+        tol,
+    )
 end
 
 abstract type AbstractBoundaryCondition end
