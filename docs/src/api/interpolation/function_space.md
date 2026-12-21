@@ -104,8 +104,50 @@ then this default behaviour consists in returning the matrix `[λ₁ 0; λ₂ 0;
 \hat{\lambda}_1(\xi, \eta, \zeta) = (1 - \xi - \eta - \zeta) \hspace{1cm}
 \hat{\lambda}_2(\xi, \eta, \zeta) = \xi                        \hspace{1cm}
 \hat{\lambda}_3(\xi, \eta, \zeta) = \eta                       \hspace{1cm}
-\hat{\lambda}_5(\xi, \eta, \zeta) = \zeta                      \hspace{1cm}
+\hat{\lambda}_4(\xi, \eta, \zeta) = \zeta                      \hspace{1cm}
 ```
+
+#### Order 2
+
+Let ``(L_1,L_2,L_3,L_4) = (1-\xi-\eta-\zeta,\xi,\eta,\zeta)`` be the
+barycentric coordinates of the reference tetrahedron. The vertex and edge
+basis functions are
+
+```math
+\begin{aligned}
+\hat\lambda_i &= L_i(2L_i-1), && i=1,2,3,4, \\
+\hat\lambda_k &= 4L_iL_j, && \text{where node } k \text{ is the midpoint of edge } (i,j).
+\end{aligned}
+```
+
+The gradients follow from the constant gradients of the barycentric coordinates.
+
+```math
+\begin{aligned}
+\nabla\hat\lambda_i &= (4L_i-1)\nabla L_i, \\
+\nabla\hat\lambda_k &= 4(L_i\nabla L_j + L_j\nabla L_i).
+\end{aligned}
+```
+
+The outer triangle is face `(1, 2, 3)`. Vertex 4 is shown inside its projection.
+Each label 5–10 marks the midpoint of the edge it lies on.
+
+```
+                 3
+                /|\
+               / | \
+              7  10 6
+             /   |   \
+            /    4    \
+           /   /   \   \
+          /  8       9  \
+         / /           \ \
+        1--------5--------2
+```
+
+This numbering also applies to the geometric nodes of `Tetra10_t`.
+Its quadratic mapping is ``F(\xi,\eta,\zeta)=\sum_{k=1}^{10}\hat\lambda_k(\xi,\eta,\zeta)x_k``,
+where ``x_k`` are the physical node coordinates.
 
 ### Prism
 #### Order 1

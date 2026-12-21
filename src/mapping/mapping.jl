@@ -727,6 +727,12 @@ function mapping_inv(::Tetra4_t, cnodes, x)
     return Mat * (x - A)
 end
 
+#---------------- Tetra10
+function mapping(::Tetra10_t, cnodes, ξηζ)
+    λ = _scalar_shape_functions(FunctionSpace(:Lagrange, 2), Tetra(), ξηζ)
+    return sum(i -> λ[i] * cnodes[i].x, eachindex(λ))
+end
+
 #---------------- Penta6
 mapping(::Prism, cnodes, ξ) = mapping(Penta6_t(), cnodes, ξ)
 
