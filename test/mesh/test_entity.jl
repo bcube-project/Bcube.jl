@@ -202,6 +202,7 @@
     @test nfaces(tetra10) === 4
     @test edgetypes(tetra10, 1) === Bar3_t()
     @test facetypes(tetra10, 1) === Tri6_t()
+    @test facetypes(tetra10, 4) === Tri6_t()
 
     # Hexa27
     hexa27 = Hexa27_t()

@@ -336,7 +336,7 @@ end
     end
 
     @testset "Tetra" begin
-        for deg in 0:1
+        for deg in 0:2
             test_lagrange_shape_function(Tetra(), deg)
         end
 
@@ -386,6 +386,43 @@ end
         fs = FunctionSpace(:Lagrange, 1)
         ∇λ = ∂λξ_∂ξ(fs, Tetra(), SA[0.0, 0.0, 0.0])
         @test ∇λ ≈ [-1 -1 -1; 1 0 0; 0 1 0; 0 0 1]
+
+        fs = FunctionSpace(:Lagrange, 2)
+        shape = Tetra()
+        @test get_ndofs(fs, shape) == 10
+        @test Bcube.get_coords(fs, shape) == (
+            get_coords(shape)...,
+            SA[0.5, 0.0, 0.0],
+            SA[0.5, 0.5, 0.0],
+            SA[0.0, 0.5, 0.0],
+            SA[0.0, 0.0, 0.5],
+            SA[0.5, 0.0, 0.5],
+            SA[0.0, 0.5, 0.5],
+        )
+        @test Bcube.idof_by_vertex(fs, shape) == (SA[1], SA[2], SA[3], SA[4])
+        @test Bcube.idof_by_edge(fs, shape) == (SA[5], SA[6], SA[7], SA[8], SA[9], SA[10])
+        @test Bcube.idof_by_edge_with_bounds(fs, shape) ==
+              (SA[1, 2, 5], SA[2, 3, 6], SA[3, 1, 7], SA[1, 4, 8], SA[2, 4, 9], SA[3, 4, 10])
+        @test Bcube.idof_by_face(fs, shape) == ntuple(i -> SA[], nfaces(shape))
+        @test Bcube.idof_by_face_with_bounds(fs, shape) == (
+            SA[1, 3, 2, 7, 6, 5],
+            SA[1, 2, 4, 5, 9, 8],
+            SA[2, 3, 4, 6, 10, 9],
+            SA[3, 1, 4, 7, 8, 10],
+        )
+        @test Bcube.idof_by_volume(fs, shape) == SA[]
+        @test ∂λξ_∂ξ(fs, shape, SA[0.0, 0.0, 0.0]) ≈ SA[
+            -3 -3 -3
+            -1 0 0
+            0 -1 0
+            0 0 -1
+            4 0 0
+            0 0 0
+            0 4 0
+            0 0 4
+            0 0 0
+            0 0 0
+        ]
     end
 
     @testset "Prism" begin
