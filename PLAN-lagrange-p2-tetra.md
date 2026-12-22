@@ -40,6 +40,13 @@ L’espace Lagrange P2 doit fonctionner sur `Tetra4_t` à géométrie affine et 
    indices observés (4 à 6) et attendus (13 à 15 en P2, 31 à 33 en P3).
    Ouvrir une issue GitHub dans `bcube-project/Bcube.jl` avec le cas minimal,
    les résultats observés et attendus, et le commit testé.
+6. **Corriger le résultat creux de `compute(::Integration)`.** Remplacer
+   `SparseVector(n, I, V)` par `sparsevec(I, V, n)` dans
+   `src/assembler/assembler.jl`. Dans `test/dof/test_meshdata.jl`, construire
+   un domaine de bord dont les indices de face sont explicitement non triés.
+   Vérifier les intégrales par indice de face et constater que le test échoue
+   avant le correctif. Relancer le test sous Julia 1.10 et 1.13, puis la suite
+   complète.
 
 Les tests unitaires de référence ne couvrent pas le partage d’un degré de
 liberté d’arête entre deux tétraèdres.
