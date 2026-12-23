@@ -430,10 +430,19 @@ end
             test_lagrange_shape_function(Prism(), deg)
         end
 
+        shape = Prism()
+        for deg in 1:3
+            fs = FunctionSpace(:Lagrange, deg)
+            coords = get_coords(fs, shape)
+            idofs = Bcube.idof_by_vertex(fs, shape)
+            @test map(ids -> coords[only(ids)], idofs) == get_coords(shape)
+        end
+
         # The "reference" results below are obtained "by hand" (with drawings)
 
-        # Lagrange 1 - idof_by_edge_with_bounds
+        # Lagrange 1 - idof_by_edge, idof_by_edge_with_bounds
         fs = FunctionSpace(:Lagrange, 1)
+        @test Bcube.idof_by_edge(fs, shape) == ntuple(_ -> SA[], nedges(shape))
         idofs = Bcube.idof_by_edge_with_bounds(fs, Bcube.Prism())
         @test idofs ==
               ([1, 2], [2, 3], [3, 1], [1, 4], [2, 5], [3, 6], [4, 5], [5, 6], [6, 4])
