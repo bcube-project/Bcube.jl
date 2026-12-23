@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="592" height="166" viewBox="0 0 592 166" role="img" aria-labelledby="title description">
+<title id="title">Triangle Lagrange local node numbering</title>
+<desc id="description">Each panel shows one polynomial order. Each circle contains its local index.</desc>
+<style>
+text { font-family: system-ui, sans-serif; text-anchor: middle; fill: #183047; }
+.label { font-size: 15px; font-weight: 650; }
+.node { font-size: 11px; font-weight: 650; }
+.edge { fill: none; stroke: #72879a; stroke-width: 1.5; }
+.divider { stroke: #dae3ec; }
+circle { fill: #f0f7ff; stroke: #38678f; stroke-width: 1.2; }
+</style>
+<rect width="592" height="166" rx="7" fill="#ffffff"/>
+<text class="label" x="73" y="24">P0</text>
+<g transform="translate(0 23)">
+<path class="edge" d="M30.00 120.00L124.00 120.00"/>
+<path class="edge" d="M124.00 120.00L54.00 28.00"/>
+<path class="edge" d="M54.00 28.00L30.00 120.00"/>
+<g transform="translate(69.33 89.33)"><title>Node 1: (0.3333333333333333, 0.3333333333333333)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+</g>
+<text class="label" x="221" y="24">P1</text>
+<g transform="translate(148 23)">
+<path class="edge" d="M30.00 120.00L124.00 120.00"/>
+<path class="edge" d="M124.00 120.00L54.00 28.00"/>
+<path class="edge" d="M54.00 28.00L30.00 120.00"/>
+<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+</g>
+<text class="label" x="369" y="24">P2</text>
+<g transform="translate(296 23)">
+<path class="edge" d="M30.00 120.00L124.00 120.00"/>
+<path class="edge" d="M124.00 120.00L54.00 28.00"/>
+<path class="edge" d="M54.00 28.00L30.00 120.00"/>
+<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+<g transform="translate(77.00 120.00)"><title>Node 4: (0.5, 0.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
+<g transform="translate(89.00 74.00)"><title>Node 5: (0.5, 0.5)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
+<g transform="translate(42.00 74.00)"><title>Node 6: (0.0, 0.5)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
+</g>
+<text class="label" x="517" y="24">P3</text>
+<g transform="translate(444 23)">
+<path class="edge" d="M30.00 120.00L124.00 120.00"/>
+<path class="edge" d="M124.00 120.00L54.00 28.00"/>
+<path class="edge" d="M54.00 28.00L30.00 120.00"/>
+<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+<g transform="translate(61.33 120.00)"><title>Node 4: (0.3333333333333333, 0.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
+<g transform="translate(92.67 120.00)"><title>Node 5: (0.6666666666666666, 0.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
+<g transform="translate(100.67 89.33)"><title>Node 6: (0.6666666666666666, 0.3333333333333333)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
+<g transform="translate(77.33 58.67)"><title>Node 7: (0.3333333333333333, 0.6666666666666666)</title><circle r="10"/><text class="node" y="0.35em">7</text></g>
+<g transform="translate(46.00 58.67)"><title>Node 8: (0.0, 0.6666666666666666)</title><circle r="10"/><text class="node" y="0.35em">8</text></g>
+<g transform="translate(38.00 89.33)"><title>Node 9: (0.0, 0.3333333333333333)</title><circle r="10"/><text class="node" y="0.35em">9</text></g>
+<g transform="translate(69.33 89.33)"><title>Node 10: (0.3333333333333333, 0.3333333333333333)</title><circle r="10"/><text class="node" y="0.35em">10</text></g>
+</g>
+</svg>
