@@ -401,8 +401,14 @@ end
         )
         @test Bcube.idof_by_vertex(fs, shape) == (SA[1], SA[2], SA[3], SA[4])
         @test Bcube.idof_by_edge(fs, shape) == (SA[5], SA[6], SA[7], SA[8], SA[9], SA[10])
-        @test Bcube.idof_by_edge_with_bounds(fs, shape) ==
-              (SA[1, 2, 5], SA[2, 3, 6], SA[3, 1, 7], SA[1, 4, 8], SA[2, 4, 9], SA[3, 4, 10])
+        @test Bcube.idof_by_edge_with_bounds(fs, shape) == (
+            SA[1, 2, 5],
+            SA[2, 3, 6],
+            SA[3, 1, 7],
+            SA[1, 4, 8],
+            SA[2, 4, 9],
+            SA[3, 4, 10],
+        )
         @test Bcube.idof_by_face(fs, shape) == ntuple(i -> SA[], nfaces(shape))
         @test Bcube.idof_by_face_with_bounds(fs, shape) == (
             SA[1, 3, 2, 7, 6, 5],
