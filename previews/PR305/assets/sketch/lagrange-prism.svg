@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="672" height="668" viewBox="0 0 672 668" role="img" aria-labelledby="title description">
 <title id="title">Prism Lagrange local node numbering</title>
-<desc id="description">Each horizontal row shows one order, split into reference-coordinate ζ slices. Each circle contains its local index.</desc>
+<desc id="description">Each horizontal row shows one polynomial degree, split into reference-coordinate ζ slices. Each circle contains its local index.</desc>
 <style>
 text { font-family: system-ui, sans-serif; text-anchor: middle; fill: #183047; }
 .label { font-size: 15px; font-weight: 650; }
@@ -13,133 +13,133 @@ circle { fill: #f0f7ff; stroke: #38678f; stroke-width: 1.2; }
 <text class="label" x="31" y="88">P0</text>
 <text class="label" x="141" y="24">ζ = 0</text>
 <g transform="translate(68 23)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(69.33 89.33)"><title>Node 1: (0.3333333333333333, 0.3333333333333333, 0.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(57.33 88.67)"><title>Node 1: (0.3333333333333333, 0.3333333333333333, 0.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
 </g>
 <path class="divider" d="M20 161H652"/>
 <text class="label" x="31" y="252">P1</text>
 <text class="label" x="141" y="188">ζ = -1</text>
 <g transform="translate(68 187)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
 </g>
 <text class="label" x="289" y="188">ζ = 1</text>
 <g transform="translate(216 187)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 4: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 5: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 6: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 4: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 5: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 6: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
 </g>
 <path class="divider" d="M20 325H652"/>
 <text class="label" x="31" y="416">P2</text>
 <text class="label" x="141" y="352">ζ = -1</text>
 <g transform="translate(68 351)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
-<g transform="translate(77.00 120.00)"><title>Node 4: (0.5, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
-<g transform="translate(89.00 74.00)"><title>Node 5: (0.5, 0.5, -1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
-<g transform="translate(42.00 74.00)"><title>Node 6: (0.0, 0.5, -1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+<g transform="translate(73.00 120.00)"><title>Node 4: (0.5, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
+<g transform="translate(73.00 73.00)"><title>Node 5: (0.5, 0.5, -1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
+<g transform="translate(26.00 73.00)"><title>Node 6: (0.0, 0.5, -1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
 </g>
 <text class="label" x="289" y="352">ζ = 0</text>
 <g transform="translate(216 351)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 7: (0.0, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">7</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 8: (1.0, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">8</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 9: (0.0, 1.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">9</text></g>
-<g transform="translate(77.00 120.00)"><title>Node 10: (0.5, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">10</text></g>
-<g transform="translate(89.00 74.00)"><title>Node 11: (0.5, 0.5, 0.0)</title><circle r="10"/><text class="node" y="0.35em">11</text></g>
-<g transform="translate(42.00 74.00)"><title>Node 12: (0.0, 0.5, 0.0)</title><circle r="10"/><text class="node" y="0.35em">12</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 7: (0.0, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">7</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 8: (1.0, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">8</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 9: (0.0, 1.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">9</text></g>
+<g transform="translate(73.00 120.00)"><title>Node 10: (0.5, 0.0, 0.0)</title><circle r="10"/><text class="node" y="0.35em">10</text></g>
+<g transform="translate(73.00 73.00)"><title>Node 11: (0.5, 0.5, 0.0)</title><circle r="10"/><text class="node" y="0.35em">11</text></g>
+<g transform="translate(26.00 73.00)"><title>Node 12: (0.0, 0.5, 0.0)</title><circle r="10"/><text class="node" y="0.35em">12</text></g>
 </g>
 <text class="label" x="437" y="352">ζ = 1</text>
 <g transform="translate(364 351)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 13: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">13</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 14: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">14</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 15: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">15</text></g>
-<g transform="translate(77.00 120.00)"><title>Node 16: (0.5, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">16</text></g>
-<g transform="translate(89.00 74.00)"><title>Node 17: (0.5, 0.5, 1.0)</title><circle r="10"/><text class="node" y="0.35em">17</text></g>
-<g transform="translate(42.00 74.00)"><title>Node 18: (0.0, 0.5, 1.0)</title><circle r="10"/><text class="node" y="0.35em">18</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 13: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">13</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 14: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">14</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 15: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">15</text></g>
+<g transform="translate(73.00 120.00)"><title>Node 16: (0.5, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">16</text></g>
+<g transform="translate(73.00 73.00)"><title>Node 17: (0.5, 0.5, 1.0)</title><circle r="10"/><text class="node" y="0.35em">17</text></g>
+<g transform="translate(26.00 73.00)"><title>Node 18: (0.0, 0.5, 1.0)</title><circle r="10"/><text class="node" y="0.35em">18</text></g>
 </g>
 <path class="divider" d="M20 489H652"/>
 <text class="label" x="31" y="580">P3</text>
 <text class="label" x="141" y="516">ζ = -1</text>
 <g transform="translate(68 515)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
-<g transform="translate(61.33 120.00)"><title>Node 4: (0.3333333333333333, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
-<g transform="translate(92.67 120.00)"><title>Node 5: (0.6666666666666666, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
-<g transform="translate(100.67 89.33)"><title>Node 6: (0.6666666666666666, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
-<g transform="translate(77.33 58.67)"><title>Node 7: (0.3333333333333333, 0.6666666666666666, -1.0)</title><circle r="10"/><text class="node" y="0.35em">7</text></g>
-<g transform="translate(46.00 58.67)"><title>Node 8: (0.0, 0.6666666666666666, -1.0)</title><circle r="10"/><text class="node" y="0.35em">8</text></g>
-<g transform="translate(38.00 89.33)"><title>Node 9: (0.0, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">9</text></g>
-<g transform="translate(69.33 89.33)"><title>Node 10: (0.3333333333333333, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">10</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 1: (0.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">1</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 2: (1.0, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">2</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 3: (0.0, 1.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">3</text></g>
+<g transform="translate(57.33 120.00)"><title>Node 4: (0.3333333333333333, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">4</text></g>
+<g transform="translate(88.67 120.00)"><title>Node 5: (0.6666666666666666, 0.0, -1.0)</title><circle r="10"/><text class="node" y="0.35em">5</text></g>
+<g transform="translate(88.67 88.67)"><title>Node 6: (0.6666666666666666, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">6</text></g>
+<g transform="translate(57.33 57.33)"><title>Node 7: (0.3333333333333333, 0.6666666666666666, -1.0)</title><circle r="10"/><text class="node" y="0.35em">7</text></g>
+<g transform="translate(26.00 57.33)"><title>Node 8: (0.0, 0.6666666666666666, -1.0)</title><circle r="10"/><text class="node" y="0.35em">8</text></g>
+<g transform="translate(26.00 88.67)"><title>Node 9: (0.0, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">9</text></g>
+<g transform="translate(57.33 88.67)"><title>Node 10: (0.3333333333333333, 0.3333333333333333, -1.0)</title><circle r="10"/><text class="node" y="0.35em">10</text></g>
 </g>
 <text class="label" x="289" y="516">ζ = -0.333333</text>
 <g transform="translate(216 515)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 11: (0.0, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">11</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 12: (1.0, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">12</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 13: (0.0, 1.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">13</text></g>
-<g transform="translate(61.33 120.00)"><title>Node 14: (0.3333333333333333, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">14</text></g>
-<g transform="translate(92.67 120.00)"><title>Node 15: (0.6666666666666666, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">15</text></g>
-<g transform="translate(100.67 89.33)"><title>Node 16: (0.6666666666666666, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">16</text></g>
-<g transform="translate(77.33 58.67)"><title>Node 17: (0.3333333333333333, 0.6666666666666666, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">17</text></g>
-<g transform="translate(46.00 58.67)"><title>Node 18: (0.0, 0.6666666666666666, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">18</text></g>
-<g transform="translate(38.00 89.33)"><title>Node 19: (0.0, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">19</text></g>
-<g transform="translate(69.33 89.33)"><title>Node 20: (0.3333333333333333, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">20</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 11: (0.0, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">11</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 12: (1.0, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">12</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 13: (0.0, 1.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">13</text></g>
+<g transform="translate(57.33 120.00)"><title>Node 14: (0.3333333333333333, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">14</text></g>
+<g transform="translate(88.67 120.00)"><title>Node 15: (0.6666666666666666, 0.0, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">15</text></g>
+<g transform="translate(88.67 88.67)"><title>Node 16: (0.6666666666666666, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">16</text></g>
+<g transform="translate(57.33 57.33)"><title>Node 17: (0.3333333333333333, 0.6666666666666666, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">17</text></g>
+<g transform="translate(26.00 57.33)"><title>Node 18: (0.0, 0.6666666666666666, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">18</text></g>
+<g transform="translate(26.00 88.67)"><title>Node 19: (0.0, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">19</text></g>
+<g transform="translate(57.33 88.67)"><title>Node 20: (0.3333333333333333, 0.3333333333333333, -0.3333333333333334)</title><circle r="10"/><text class="node" y="0.35em">20</text></g>
 </g>
 <text class="label" x="437" y="516">ζ = 0.333333</text>
 <g transform="translate(364 515)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 21: (0.0, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">21</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 22: (1.0, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">22</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 23: (0.0, 1.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">23</text></g>
-<g transform="translate(61.33 120.00)"><title>Node 24: (0.3333333333333333, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">24</text></g>
-<g transform="translate(92.67 120.00)"><title>Node 25: (0.6666666666666666, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">25</text></g>
-<g transform="translate(100.67 89.33)"><title>Node 26: (0.6666666666666666, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">26</text></g>
-<g transform="translate(77.33 58.67)"><title>Node 27: (0.3333333333333333, 0.6666666666666666, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">27</text></g>
-<g transform="translate(46.00 58.67)"><title>Node 28: (0.0, 0.6666666666666666, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">28</text></g>
-<g transform="translate(38.00 89.33)"><title>Node 29: (0.0, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">29</text></g>
-<g transform="translate(69.33 89.33)"><title>Node 30: (0.3333333333333333, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">30</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 21: (0.0, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">21</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 22: (1.0, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">22</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 23: (0.0, 1.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">23</text></g>
+<g transform="translate(57.33 120.00)"><title>Node 24: (0.3333333333333333, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">24</text></g>
+<g transform="translate(88.67 120.00)"><title>Node 25: (0.6666666666666666, 0.0, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">25</text></g>
+<g transform="translate(88.67 88.67)"><title>Node 26: (0.6666666666666666, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">26</text></g>
+<g transform="translate(57.33 57.33)"><title>Node 27: (0.3333333333333333, 0.6666666666666666, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">27</text></g>
+<g transform="translate(26.00 57.33)"><title>Node 28: (0.0, 0.6666666666666666, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">28</text></g>
+<g transform="translate(26.00 88.67)"><title>Node 29: (0.0, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">29</text></g>
+<g transform="translate(57.33 88.67)"><title>Node 30: (0.3333333333333333, 0.3333333333333333, 0.33333333333333326)</title><circle r="10"/><text class="node" y="0.35em">30</text></g>
 </g>
 <text class="label" x="585" y="516">ζ = 1</text>
 <g transform="translate(512 515)">
-<path class="edge" d="M30.00 120.00L124.00 120.00"/>
-<path class="edge" d="M124.00 120.00L54.00 28.00"/>
-<path class="edge" d="M54.00 28.00L30.00 120.00"/>
-<g transform="translate(30.00 120.00)"><title>Node 31: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">31</text></g>
-<g transform="translate(124.00 120.00)"><title>Node 32: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">32</text></g>
-<g transform="translate(54.00 28.00)"><title>Node 33: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">33</text></g>
-<g transform="translate(61.33 120.00)"><title>Node 34: (0.3333333333333333, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">34</text></g>
-<g transform="translate(92.67 120.00)"><title>Node 35: (0.6666666666666666, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">35</text></g>
-<g transform="translate(100.67 89.33)"><title>Node 36: (0.6666666666666666, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">36</text></g>
-<g transform="translate(77.33 58.67)"><title>Node 37: (0.3333333333333333, 0.6666666666666666, 1.0)</title><circle r="10"/><text class="node" y="0.35em">37</text></g>
-<g transform="translate(46.00 58.67)"><title>Node 38: (0.0, 0.6666666666666666, 1.0)</title><circle r="10"/><text class="node" y="0.35em">38</text></g>
-<g transform="translate(38.00 89.33)"><title>Node 39: (0.0, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">39</text></g>
-<g transform="translate(69.33 89.33)"><title>Node 40: (0.3333333333333333, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">40</text></g>
+<path class="edge" d="M26.00 120.00L120.00 120.00"/>
+<path class="edge" d="M120.00 120.00L26.00 26.00"/>
+<path class="edge" d="M26.00 26.00L26.00 120.00"/>
+<g transform="translate(26.00 120.00)"><title>Node 31: (0.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">31</text></g>
+<g transform="translate(120.00 120.00)"><title>Node 32: (1.0, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">32</text></g>
+<g transform="translate(26.00 26.00)"><title>Node 33: (0.0, 1.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">33</text></g>
+<g transform="translate(57.33 120.00)"><title>Node 34: (0.3333333333333333, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">34</text></g>
+<g transform="translate(88.67 120.00)"><title>Node 35: (0.6666666666666666, 0.0, 1.0)</title><circle r="10"/><text class="node" y="0.35em">35</text></g>
+<g transform="translate(88.67 88.67)"><title>Node 36: (0.6666666666666666, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">36</text></g>
+<g transform="translate(57.33 57.33)"><title>Node 37: (0.3333333333333333, 0.6666666666666666, 1.0)</title><circle r="10"/><text class="node" y="0.35em">37</text></g>
+<g transform="translate(26.00 57.33)"><title>Node 38: (0.0, 0.6666666666666666, 1.0)</title><circle r="10"/><text class="node" y="0.35em">38</text></g>
+<g transform="translate(26.00 88.67)"><title>Node 39: (0.0, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">39</text></g>
+<g transform="translate(57.33 88.67)"><title>Node 40: (0.3333333333333333, 0.3333333333333333, 1.0)</title><circle r="10"/><text class="node" y="0.35em">40</text></g>
 </g>
 </svg>
