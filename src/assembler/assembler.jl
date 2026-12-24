@@ -1411,7 +1411,7 @@ function compute(integration::Integration)
         _f = materialize(f, elementInfo)
         integrate_on_ref_element(_f, elementInfo, quadrature)
     end
-    return SparseVector(_domain_to_mesh_nelts(domain), collect(indices(domain)), values)
+    return sparsevec(collect(indices(domain)), values, _domain_to_mesh_nelts(domain))
 end
 
 _domain_to_mesh_nelts(domain::AbstractCellDomain) = ncells(get_mesh(domain))

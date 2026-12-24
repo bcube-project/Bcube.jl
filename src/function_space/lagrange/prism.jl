@@ -17,8 +17,11 @@ function idof_by_vertex(::FunctionSpace{<:Lagrange, 0}, shape::Prism)
     ntuple(i -> SA[], nvertices(shape))
 end
 
-function idof_by_vertex(::FunctionSpace{<:Lagrange, degree}, shape::Prism) where {degree}
-    ntuple(i -> SA[i], nvertices(shape))
+function idof_by_vertex(fs::FunctionSpace{<:Lagrange}, ::Prism)
+    tri = Triangle()
+    vertices = idof_by_vertex(fs, tri)
+    top_offset = (get_ndofs(fs, Line()) - 1) * get_ndofs(fs, tri)
+    return (vertices..., map(ids -> ids .+ top_offset, vertices)...)
 end
 
 # idof_by_edge
@@ -30,17 +33,15 @@ function idof_by_edge(fs::FunctionSpace{<:Lagrange, N}, ::Prism) where {N}
     idof_edge_tri = idof_by_edge(fs, Triangle())
     ndofs_tri = get_ndofs(fs, Triangle())
     ndofs_line = get_ndofs(fs, Line())
+    top_offset = (ndofs_line - 1) * ndofs_tri
+    top_edges = map(ids -> isempty(ids) ? ids : ids .+ top_offset, idof_edge_tri)
 
     return (
-        idof_edge_tri[1],
-        idof_edge_tri[2],
-        idof_edge_tri[3],
+        idof_edge_tri...,
         SVector{ndofs_line - 2}(1 + (i - 1) * ndofs_tri for i in 2:(ndofs_line - 1)),
         SVector{ndofs_line - 2}(2 + (i - 1) * ndofs_tri for i in 2:(ndofs_line - 1)),
         SVector{ndofs_line - 2}(3 + (i - 1) * ndofs_tri for i in 2:(ndofs_line - 1)),
-        idof_edge_tri[1] .+ (ndofs_line - 1) * ndofs_tri,
-        idof_edge_tri[2] .+ (ndofs_line - 1) * ndofs_tri,
-        idof_edge_tri[3] .+ (ndofs_line - 1) * ndofs_tri,
+        top_edges...,
     )
 end
 

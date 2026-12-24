@@ -269,7 +269,7 @@ end
 @inline function faces2nodes(::Type{Tetra10_t})
     ((1, 3, 2, 7, 6, 5), (1, 2, 4, 5, 9, 8), (2, 3, 4, 6, 10, 9), (3, 1, 4, 7, 8, 10))
 end
-@inline facetypes(::Type{Tetra10_t}) = (Tri6_t(), Tri6_t(), Tri6_t())
+@inline facetypes(::Type{Tetra10_t}) = (Tri6_t(), Tri6_t(), Tri6_t(), Tri6_t())
 
 #---- Hexa8 ----
 @inline nnodes(::Type{Hexa8_t}) = 8
