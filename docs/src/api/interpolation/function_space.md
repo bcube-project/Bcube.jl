@@ -22,6 +22,8 @@ local index is ``i+n(j-1)+n^2(k-1)``, with terms for absent axes omitted.
 
 ### Line
 
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Line` before reading the local node numbering below.
+
 ![Line node numbering from P0 through P3](../../assets/sketch/lagrange-line.svg)
 
 #### Degree 0
@@ -62,6 +64,8 @@ For example, the default P1 basis is
 
 ### Square
 
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Square` before reading the local node numbering below.
+
 ![Square node numbering from P0 through P3](../../assets/sketch/lagrange-square.svg)
 
 #### Degree 0
@@ -92,6 +96,8 @@ axis, with ``n`` nodes per axis.
 Vertices come first, followed by nodes on the edges. The P3 triangle has two
 nodes per edge, numbered in the directions `1 → 2`, `2 → 3`, and `3 → 1`.
 Node 10 is inside the triangle.
+
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Triangle` before reading the local node numbering below.
 
 ![Triangle node numbering from P0 through P3](../../assets/sketch/lagrange-triangle.svg)
 
@@ -198,6 +204,8 @@ constant gradients given in Degree 1.
 
 Vertices come first. The P2 tetrahedron has one node per edge.
 
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Tetra` before reading the local node numbering below.
+
 ![Tetrahedron node numbering from P0 through P2](../../assets/sketch/lagrange-tetra.svg)
 
 #### Degree 0
@@ -250,6 +258,8 @@ where ``x_k`` are the physical node coordinates.
 
 The diagram shows one slice per ``\zeta`` coordinate.
 
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Cube` before reading the local node numbering below.
+
 ![Cube node numbering from P0 through P3, grouped by zeta slice](../../assets/sketch/lagrange-cube.svg)
 
 #### Degree 0
@@ -282,6 +292,8 @@ three axes, with ``n`` nodes per axis.
 Each ``\zeta`` slice repeats the triangle numbering. If the triangle has
 ``m`` nodes, add ``m\ell`` to the triangle index on slice ``\ell``,
 starting at ``\ell=0`` for the lowest ``\zeta`` coordinate.
+
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Prism` before reading the local node numbering below.
 
 ![Prism node numbering from P0 through P3, grouped by zeta slice](../../assets/sketch/lagrange-prism.svg)
 
@@ -326,6 +338,8 @@ For example, in the default P1 basis with
 The P1 indices follow the four base vertices around the square, then the apex.
 Here P1 denotes the degree parameter of the function space. The base vertex
 shape functions are rational.
+
+See the [reference vertices and coordinates](@ref reference-shape-vertices) for the `Pyramid` before reading the local node numbering below.
 
 ![Pyramid node numbering for P0 and P1](../../assets/sketch/lagrange-pyramid.svg)
 
