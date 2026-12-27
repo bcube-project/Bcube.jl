@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="824" viewBox="0 0 800 824" role="img" aria-labelledby="title description">
+<title id="title">Bcube reference shapes</title>
+<desc id="description">Eight wireframe diagrams with vertices numbered in get_coords order and coordinates next to the corresponding vertices.</desc>
+<style>
+text { font-family: system-ui, sans-serif; fill: #183047; }
+.heading { font-size: 19px; font-weight: 650; }
+.index { font-size: 12px; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
+.coord { font-family: ui-monospace, monospace; font-size: 13px; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; }
+.edge { fill: none; stroke: #72879a; stroke-width: 1.5; }
+circle { fill: #f0f7ff; stroke: #38678f; stroke-width: 1.2; }
+</style>
+<g transform="translate(8 8)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Point</text>
+<circle cx="187" cy="106" r="11"/>
+<text class="index" x="187" y="106">1</text>
+<text class="coord" text-anchor="start" x="203" y="111">0</text>
+</g>
+<g transform="translate(408 8)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Line</text>
+<path class="edge" d="M92 106 L292 106"/>
+<circle cx="92" cy="106" r="11"/>
+<text class="index" x="92" y="106">1</text>
+<circle cx="292" cy="106" r="11"/>
+<text class="index" x="292" y="106">2</text>
+<text class="coord" text-anchor="middle" x="92" y="137">-1</text>
+<text class="coord" text-anchor="middle" x="292" y="137">1</text>
+</g>
+<g transform="translate(8 214)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Triangle</text>
+<path class="edge" d="M112 151 L272 151"/>
+<path class="edge" d="M112 151 L112 66"/>
+<path class="edge" d="M272 151 L112 66"/>
+<circle cx="112" cy="151" r="11"/>
+<text class="index" x="112" y="151">1</text>
+<circle cx="272" cy="151" r="11"/>
+<text class="index" x="272" y="151">2</text>
+<circle cx="112" cy="66" r="11"/>
+<text class="index" x="112" y="66">3</text>
+<text class="coord" text-anchor="end" x="97" y="156">(0, 0)</text>
+<text class="coord" text-anchor="start" x="287" y="156">(1, 0)</text>
+<text class="coord" text-anchor="end" x="97" y="71">(0, 1)</text>
+</g>
+<g transform="translate(408 214)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Square</text>
+<path class="edge" d="M105 151 L279 151"/>
+<path class="edge" d="M105 151 L105 66"/>
+<path class="edge" d="M279 151 L279 66"/>
+<path class="edge" d="M279 66 L105 66"/>
+<circle cx="105" cy="151" r="11"/>
+<text class="index" x="105" y="151">1</text>
+<circle cx="279" cy="151" r="11"/>
+<text class="index" x="279" y="151">2</text>
+<circle cx="279" cy="66" r="11"/>
+<text class="index" x="279" y="66">3</text>
+<circle cx="105" cy="66" r="11"/>
+<text class="index" x="105" y="66">4</text>
+<text class="coord" text-anchor="end" x="90" y="156">(-1, -1)</text>
+<text class="coord" text-anchor="start" x="294" y="156">(1, -1)</text>
+<text class="coord" text-anchor="start" x="294" y="71">(1, 1)</text>
+<text class="coord" text-anchor="end" x="90" y="71">(-1, 1)</text>
+</g>
+<g transform="translate(8 420)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Tetra</text>
+<path class="edge" d="M115 153 L266 153"/>
+<path class="edge" d="M115 153 L188 121"/>
+<path class="edge" d="M115 153 L115 64"/>
+<path class="edge" d="M266 153 L188 121"/>
+<path class="edge" d="M266 153 L115 64"/>
+<path class="edge" d="M188 121 L115 64"/>
+<circle cx="115" cy="153" r="11"/>
+<text class="index" x="115" y="153">1</text>
+<circle cx="266" cy="153" r="11"/>
+<text class="index" x="266" y="153">2</text>
+<circle cx="188" cy="121" r="11"/>
+<text class="index" x="188" y="121">3</text>
+<circle cx="115" cy="64" r="11"/>
+<text class="index" x="115" y="64">4</text>
+<text class="coord" text-anchor="end" x="100" y="158">(0, 0, 0)</text>
+<text class="coord" text-anchor="start" x="281" y="158">(1, 0, 0)</text>
+<text class="coord" text-anchor="start" x="202" y="114">(0, 1, 0)</text>
+<text class="coord" text-anchor="end" x="100" y="69">(0, 0, 1)</text>
+</g>
+<g transform="translate(408 420)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Cube</text>
+<path class="edge" d="M106 151 L234 151"/>
+<path class="edge" d="M106 151 L144 122"/>
+<path class="edge" d="M106 151 L106 88"/>
+<path class="edge" d="M234 151 L272 122"/>
+<path class="edge" d="M234 151 L234 88"/>
+<path class="edge" d="M272 122 L144 122"/>
+<path class="edge" d="M272 122 L272 59"/>
+<path class="edge" d="M144 122 L144 59"/>
+<path class="edge" d="M106 88 L234 88"/>
+<path class="edge" d="M106 88 L144 59"/>
+<path class="edge" d="M234 88 L272 59"/>
+<path class="edge" d="M272 59 L144 59"/>
+<circle cx="106" cy="151" r="11"/>
+<text class="index" x="106" y="151">1</text>
+<circle cx="234" cy="151" r="11"/>
+<text class="index" x="234" y="151">2</text>
+<circle cx="272" cy="122" r="11"/>
+<text class="index" x="272" y="122">3</text>
+<circle cx="144" cy="122" r="11"/>
+<text class="index" x="144" y="122">4</text>
+<circle cx="106" cy="88" r="11"/>
+<text class="index" x="106" y="88">5</text>
+<circle cx="234" cy="88" r="11"/>
+<text class="index" x="234" y="88">6</text>
+<circle cx="272" cy="59" r="11"/>
+<text class="index" x="272" y="59">7</text>
+<circle cx="144" cy="59" r="11"/>
+<text class="index" x="144" y="59">8</text>
+<text class="coord" text-anchor="end" x="92" y="159">(-1, -1, -1)</text>
+<text class="coord" text-anchor="start" x="248" y="168">(1, -1, -1)</text>
+<text class="coord" text-anchor="start" x="286" y="126">(1, 1, -1)</text>
+<text class="coord" text-anchor="middle" x="144" y="142">(-1, 1, -1)</text>
+<text class="coord" text-anchor="end" x="92" y="93">(-1, -1, 1)</text>
+<text class="coord" text-anchor="middle" x="234" y="71">(1, -1, 1)</text>
+<text class="coord" text-anchor="start" x="286" y="63">(1, 1, 1)</text>
+<text class="coord" text-anchor="middle" x="144" y="42">(-1, 1, 1)</text>
+</g>
+<g transform="translate(8 626)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Prism</text>
+<path class="edge" d="M112 152 L257 152"/>
+<path class="edge" d="M112 152 L177 126"/>
+<path class="edge" d="M112 152 L112 87"/>
+<path class="edge" d="M257 152 L177 126"/>
+<path class="edge" d="M257 152 L257 87"/>
+<path class="edge" d="M177 126 L177 61"/>
+<path class="edge" d="M112 87 L257 87"/>
+<path class="edge" d="M112 87 L177 61"/>
+<path class="edge" d="M257 87 L177 61"/>
+<circle cx="112" cy="152" r="11"/>
+<text class="index" x="112" y="152">1</text>
+<circle cx="257" cy="152" r="11"/>
+<text class="index" x="257" y="152">2</text>
+<circle cx="177" cy="126" r="11"/>
+<text class="index" x="177" y="126">3</text>
+<circle cx="112" cy="87" r="11"/>
+<text class="index" x="112" y="87">4</text>
+<circle cx="257" cy="87" r="11"/>
+<text class="index" x="257" y="87">5</text>
+<circle cx="177" cy="61" r="11"/>
+<text class="index" x="177" y="61">6</text>
+<text class="coord" text-anchor="end" x="97" y="157">(0, 0, -1)</text>
+<text class="coord" text-anchor="start" x="272" y="157">(1, 0, -1)</text>
+<text class="coord" text-anchor="middle" x="177" y="149">(0, 1, -1)</text>
+<text class="coord" text-anchor="end" x="97" y="92">(0, 0, 1)</text>
+<text class="coord" text-anchor="start" x="272" y="92">(1, 0, 1)</text>
+<text class="coord" text-anchor="middle" x="177" y="44">(0, 1, 1)</text>
+</g>
+<g transform="translate(408 626)">
+<rect width="384" height="190" rx="8" fill="#ffffff" stroke="#dae3ec"/>
+<text class="heading" x="17" y="29">Pyramid</text>
+<path class="edge" d="M105 151 L238 151"/>
+<path class="edge" d="M105 151 L141 122"/>
+<path class="edge" d="M105 151 L190 62"/>
+<path class="edge" d="M238 151 L274 122"/>
+<path class="edge" d="M238 151 L190 62"/>
+<path class="edge" d="M274 122 L141 122"/>
+<path class="edge" d="M274 122 L190 62"/>
+<path class="edge" d="M141 122 L190 62"/>
+<circle cx="105" cy="151" r="11"/>
+<text class="index" x="105" y="151">1</text>
+<circle cx="238" cy="151" r="11"/>
+<text class="index" x="238" y="151">2</text>
+<circle cx="274" cy="122" r="11"/>
+<text class="index" x="274" y="122">3</text>
+<circle cx="141" cy="122" r="11"/>
+<text class="index" x="141" y="122">4</text>
+<circle cx="190" cy="62" r="11"/>
+<text class="index" x="190" y="62">5</text>
+<text class="coord" text-anchor="end" x="90" y="156">(-1, -1, 0)</text>
+<text class="coord" text-anchor="start" x="253" y="169">(1, -1, 0)</text>
+<text class="coord" text-anchor="start" x="289" y="127">(1, 1, 0)</text>
+<text class="coord" text-anchor="end" x="127" y="115">(-1, 1, 0)</text>
+<text class="coord" text-anchor="start" x="205" y="59">(0, 0, 1)</text>
+</g>
+</svg>
