@@ -39,9 +39,15 @@
         #--- Test 3, MeshCellData in face integration
         mesh = rectangle_mesh(2, 2; xmin = 0, xmax = 3, ymin = -1, ymax = 1)
         data = MeshCellData(ones(ncells(mesh)))
-        dΓ = Measure(BoundaryFaceDomain(mesh), 1)
-        values = nonzeros(Bcube.compute(∫(side_n(data))dΓ))
-        @test isapprox_arrays(values, [3.0, 2.0, 3.0, 2.0])
+        labels = ("ymax", "xmax", "ymin", "xmin")
+        domain = BoundaryFaceDomain(mesh, labels)
+        @test !issorted(Bcube.indices(domain))
+        dΓ = Measure(domain, 1)
+        values = Bcube.compute(∫(side_n(data))dΓ)
+        for (label, expected) in zip(labels, (3.0, 2.0, 3.0, 2.0))
+            face = only(Bcube.boundary_faces(mesh, Symbol(label)))
+            @test values[face] ≈ expected
+        end
     end
 
     @testset "FaceData" begin

@@ -364,6 +364,31 @@
             )
             test_mapping_inv_tetra(cnodes)
         end
+
+        @testset "tetra10" begin
+            ctype = Tetra10_t()
+            cnodes = map(
+                Node,
+                (
+                    get_coords(Tetra())...,
+                    SA[0.5, -0.125, 0.0],
+                    SA[0.5, 0.5, 0.0],
+                    SA[0.0, 0.5, 0.0],
+                    SA[0.0, 0.0, 0.5],
+                    SA[0.5, 0.0, 0.5],
+                    SA[0.0, 0.5, 0.5],
+                ),
+            )
+            ξ = SA[0.25, 0.125, 0.125]
+            x = SA[0.25, 0.0625, 0.125]
+            @test mapping(ctype, cnodes, ξ) ≈ x
+            @test mapping_jacobian(ctype, cnodes, ξ) ≈ SA[
+                1.0 0.0 0.0
+                -0.125 1.125 0.125
+                0.0 0.0 1.0
+            ]
+            @test mapping_inv(ctype, cnodes, x) ≈ ξ atol = 1e-6
+        end
     end
 
     @testset "basic mesh" begin
